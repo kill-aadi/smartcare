@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/auth_session.dart';
 import 'features/auth/login_screen.dart';
+import 'features/doctors/doctor_sessions_screen.dart';
+import 'features/hospitals/hospital_detail_screen.dart';
+import 'features/hospitals/hospital_list_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/symptoms/symptom_check_screen.dart';
@@ -25,9 +28,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
       GoRoute(path: '/symptoms', builder: (_, _) => const SymptomCheckScreen()),
-      GoRoute(path: '/hospitals', builder: (_, _) => const ComingSoon('Find hospitals')),
-      GoRoute(path: '/hospitals/:id', builder: (_, _) => const ComingSoon('Hospital')),
-      GoRoute(path: '/doctors/:id/sessions', builder: (_, _) => const ComingSoon('Sessions')),
+      GoRoute(path: '/hospitals', builder: (_, _) => const HospitalListScreen()),
+      GoRoute(
+        path: '/hospitals/:id',
+        builder: (_, state) =>
+            HospitalDetailScreen(hospitalId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/doctors/:id/sessions',
+        builder: (_, state) => DoctorSessionsScreen(
+          doctorId: int.parse(state.pathParameters['id']!),
+          doctorName: state.extra as String?,
+        ),
+      ),
       GoRoute(path: '/bookings', builder: (_, _) => const ComingSoon('My bookings')),
       GoRoute(path: '/prescriptions', builder: (_, _) => const ComingSoon('Prescriptions')),
       GoRoute(path: '/prescriptions/:id', builder: (_, _) => const ComingSoon('Prescription')),

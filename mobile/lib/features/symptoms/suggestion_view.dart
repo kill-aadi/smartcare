@@ -41,7 +41,7 @@ class SuggestionView extends StatelessWidget {
               title: Text(doctor.name),
               subtitle: Text(_details(doctor)),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/doctors/${doctor.id}/sessions'),
+              onTap: () => context.push('/doctors/${doctor.id}/sessions', extra: doctor.name),
             ),
           ),
       ],
