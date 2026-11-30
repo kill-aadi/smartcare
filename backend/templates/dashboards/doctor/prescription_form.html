@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Prescription · token {{ booking.token_no }}{% endblock %}
+{% block nav %}{% include "dashboards/doctor/_nav.html" %}{% endblock %}
+{% block content %}
+<h1 class="h3">Prescription · token {{ booking.token_no }}</h1>
+<p class="text-secondary">
+  {{ booking.patient.patient_profile.name }} · {{ booking.session.date|date:"D j M" }}
+  {{ booking.session.start_time|time:"H:i" }}–{{ booking.session.end_time|time:"H:i" }}
+  {% if booking.description %}<br>Patient wrote: “{{ booking.description }}”{% endif %}
+</p>
+<form method="post" class="card card-body shadow-sm">{% csrf_token %}
+  {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+  {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+
+  <h2 class="h6 mt-2">Medicines</h2>
+  {{ formset.management_form }}
+  {% for error in formset.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+  <div class="row g-2 small text-secondary d-none d-md-flex">
+    <div class="col-md-3">Medicine</div><div class="col-md-3">Dosage</div>
+    <div class="col-md-3">How often</div><div class="col-md-3">For how long</div>
+  </div>
+  <div id="items">
+    {% for item in formset %}{% include "dashboards/doctor/_prescription_item_row.html" with item=item next_n=None %}{% endfor %}
+  </div>
+  <div class="mb-3">
+    <button type="button" id="add-item" class="btn btn-sm btn-outline-primary"
+            hx-get="{% url 'dashboards:doctor-prescribe-item-row' booking.pk %}?n={{ formset.total_form_count }}"
+            hx-target="#items" hx-swap="beforeend">+ Add medicine</button>
+  </div>
+  <p class="form-text">Leave a row completely empty to skip it. Saving marks this consultation complete.</p>
+  <div><button class="btn btn-primary">Save prescription</button></div>
+</form>
+{% endblock %}

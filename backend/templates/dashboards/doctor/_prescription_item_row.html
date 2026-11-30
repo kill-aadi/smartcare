@@ -1,0 +1,15 @@
+<div class="row g-2 mb-2 item-row">
+  {% for field in item %}
+    <div class="col-md-3">
+      <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+  {% endfor %}
+</div>
+{% if next_n %}
+<input type="hidden" name="{{ prefix }}-TOTAL_FORMS" value="{{ next_n }}" id="id_{{ prefix }}-TOTAL_FORMS" hx-swap-oob="true">
+<button type="button" id="add-item" class="btn btn-sm btn-outline-primary" hx-swap-oob="true"
+        hx-get="{% url 'dashboards:doctor-prescribe-item-row' booking_pk %}?n={{ next_n }}"
+        hx-target="#items" hx-swap="beforeend">+ Add medicine</button>
+{% endif %}
