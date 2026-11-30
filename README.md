@@ -1,7 +1,7 @@
 # SmartCare
 
 A hospital management system connecting admins, hospitals, doctors, pharmacies and patients — my BSc Computer
-Science final-year project, rebuilt properly and then migrated to Azure.
+Science final-year project, rebuilt properly; chapter 2 will migrate it to Azure.
 
 [![CI](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml/badge.svg)](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml)
 
@@ -110,7 +110,7 @@ For the patient app, see [`mobile/README.md`](mobile/README.md) (`flutter run --
 on the Android emulator).
 
 Then open <http://localhost:8000/> for the dashboards and <http://localhost:8000/api/docs/> for the interactive API
-documentation. No `.env` file is needed; copy `.env.example` to `.env` if you want to override the defaults.
+documentation. No `.env` file is needed (except on Linux, above); copy `.env.example` to `.env` to override the defaults.
 
 ### Demo logins
 
@@ -136,9 +136,9 @@ Honest about what changed, including the claims I dropped (full table in [docs/o
   says where it fails (short everyday sentences fall back to "consider a General Physician"), and a disclaimer
   everywhere ([ADR 0009](docs/adr/0009-classifier-over-bert-claim.md)).
 - **Booking can't double-book.** Token numbers are assigned under a row lock; a 10-thread test proves no two
-  patients get the same token, and database constraints back every rule.
-- **Tests and CI** on every pull request: backend, ML and the app, with an end-to-end run of the app on an
-  emulator against the real backend.
+  patients get the same token, and database constraints back the key rules.
+- **Tests and CI:** every pull request runs the backend tests, a Docker build and the app's tests; the ML tests and
+  an end-to-end run of the app on an emulator against the real backend run locally.
 - **Privacy:** only fictional, seeded demo data; licence proofs are admin-only; another patient's records return 404.
 - **PostgreSQL instead of MySQL** ([ADR 0001](docs/adr/0001-postgresql-over-mysql.md)).
 - **Dropped:** AWS (Azure in chapter 2), MFA/TOTP (out of scope), the Google Maps API (a keyless directions link

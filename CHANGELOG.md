@@ -10,8 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The final-year project rebuilt: Django API and staff dashboards, Flutter patient app, PostgreSQL, Docker.
 
 ### Added
-- Release signing for the Android app from a local, git-ignored `key.properties`; release builds allow plain http
-  only to the emulator host and localhost.
+- Release signing for the Android app from a local, git-ignored `key.properties`; a network security config limits
+  Android-stack cleartext http to the emulator host and localhost (Dart's HTTP client doesn't enforce it; v2 uses
+  HTTPS).
 - Architecture, data-model (ERD) and API docs, and a summary of the original FYP and what changed.
 - Final README: architecture diagram, what improved since uni, testing/CI results, walkthrough index.
 - Flutter patient app (`mobile/`, Android): login/registration, symptom check with AI suggestions and the

@@ -13,12 +13,13 @@
     table.
 - **Release signing for the Android app:**
   - Gradle reads a git-ignored `mobile/android/key.properties`; the keystore lives outside the repo.
-  - Release builds allow plain http only to `10.0.2.2` and `localhost`, because v1 has no hosted backend. Debug
+  - A network security config limits Android-stack cleartext http in release builds to `10.0.2.2` and
+    `localhost`, because v1 has no hosted backend (Dart's HTTP client doesn't apply it; see the questions). Debug
     builds have their own permissive config.
-  - The signed `app-release.apk` (version 1.0.0) is attached to the GitHub release.
+  - The signed `app-release.apk` (version 1.0.0) goes on the GitHub release.
 - **Final README:** screenshots up front, an architecture diagram, "What I improved since uni" (including the
   dropped claims), testing and CI with the numbers CI actually reports, and a walkthrough index.
-- **CHANGELOG** `1.0.0-fyp`, the **`v1.0-fyp` tag** and the **GitHub release**.
+- **CHANGELOG** `1.0.0-fyp`; after this merges, the **`v1.0-fyp` tag** and the **GitHub release**.
 
 ## How one request flows
 
@@ -29,12 +30,12 @@
    is needed: every setting has a default in compose.
 2. `docker compose exec web python manage.py seed_demo` creates the fictional demo world (hospitals named "Demo",
    `.test` emails, password `demo-pass-123`).
-3. They open `http://localhost:8000/api/docs/`. drf-spectacular builds the OpenAPI schema from the serializers, so
-   [`docs/api.md`](../api.md) and the Swagger page describe the same thing.
+3. They open `http://localhost:8000/api/docs/`. drf-spectacular builds the OpenAPI schema from the serializers and
+   views; [`docs/api.md`](../api.md) is the hand-written overview of the same endpoints.
 4. `POST /api/auth/token/` with `patient@smartcare.test` returns the JWT pair, and `POST /api/ai/suggest/` with a
    symptom sentence returns suggestions, ranked doctors and the disclaimer.
 5. Or they install `app-release.apk` from the release on an emulator, which reaches `http://10.0.2.2:8000` (the
-   host machine). The release build's network config allows that host only.
+   host machine). The release build's network config names that host for cleartext http.
 
 ## The files that matter
 
