@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `ml/` project: pinned, checksum-verified Apache-2.0 symptom dataset, disease → specialisation mapping, training
+  script, notebook and model card (held-out accuracy 0.9434, macro-F1 0.9562, with limitations).
+- AI suggestion: `POST /api/ai/suggest/` returns top-3 specialisations, a confidence flag with the GP fallback
+  below 0.40, explainably ranked doctors (distance, soonest free session, fee) and the medical disclaimer.
+- ADR 0009 (a small classifier instead of the original report's BERT claim).
 - Prescriptions: doctors write symptoms, diagnosis, notes and medicine lines (HTMX "Add medicine"); saving
   completes the booking in the same transaction; one prescription per booking.
 - Pharmacy requests: patients forward a prescription to a pharmacy at the same hospital; the pharmacy accepts with
