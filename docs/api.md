@@ -47,13 +47,16 @@ Business-rule errors share one shape, with a machine-readable `code`:
 {"detail": "This session is full. Try another session.", "code": "session_full"}
 ```
 
-| Status | Typical codes |
+| Status | Codes the API can return |
 |---|---|
-| 400 | `invalid_transition`, `session_in_past`, `wrong_hospital`, `invalid_amount`, `empty_message`, or DRF field errors `{"field": ["message"]}` |
-| 403 | `not_allowed` (not yours, or not your role) |
-| 404 | not found, **or someone else's** booking, prescription or request (existence is never revealed) |
-| 409 | `already_booked`, `session_full`, `already_paid`, `already_forwarded`, `already_prescribed`, `already_replied` |
+| 400 | `invalid_transition`, `session_in_past`, `wrong_hospital`, or DRF field errors `{"field": ["message"]}` (e.g. a blank complaint or symptom text) |
+| 403 | `not_allowed` (not yours) |
+| 404 | `session_not_found`, or plain not found, **including someone else's** booking, prescription or request (existence is never revealed) |
+| 409 | `already_booked`, `session_full`, `already_paid`, `already_forwarded` |
 | 503 | `model_unavailable` (AI model file missing or unreadable) |
+
+The staff dashboards use the same error classes (e.g. `invalid_amount`, `already_prescribed`, `already_replied`) and
+show the message instead of JSON.
 
 ## AI suggestion
 

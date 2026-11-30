@@ -1,7 +1,8 @@
 # Data model
 
-Generated from the Django models (`backend/*/models.py`); field types are the database ones. Every table also has
-an `id` primary key.
+The main fields of each Django model (`backend/*/models.py`), listed from the models themselves; types are
+simplified (`string`, `file`, …) and housekeeping fields such as photos and timestamps are left out. Every table
+also has an `id` primary key.
 
 ```mermaid
 erDiagram
