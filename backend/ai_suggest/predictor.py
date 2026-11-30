@@ -48,16 +48,20 @@ class LoadedModel:
 def get_model() -> LoadedModel:
     """Load once per process (warmed at start-up by AiSuggestConfig.ready)."""
     path = Path(settings.AI_MODEL_PATH)
-    if not path.exists():
-        raise ModelUnavailable("The suggestion model isn't available right now.")
-    metadata = json.loads((path.parent / "metadata.json").read_text())
+    try:
+        metadata = json.loads((path.parent / "metadata.json").read_text())
+        pipeline = joblib.load(path)
+        version = metadata["model_version"]
+    except Exception as error:  # missing, truncated or incompatible files: degrade to a 503
+        logger.warning("Can't load the AI model from %s: %r", path, error)
+        raise ModelUnavailable("The suggestion model isn't available right now.") from error
     if metadata.get("sklearn_version") != sklearn.__version__:
         logger.warning(
             "Model trained with scikit-learn %s but %s is installed; retrain or pin the same one.",
             metadata.get("sklearn_version"),
             sklearn.__version__,
         )
-    return LoadedModel(pipeline=joblib.load(path), version=metadata["model_version"])
+    return LoadedModel(pipeline=pipeline, version=version)
 
 
 def suggest_specializations(text: str, k: int = 3) -> SuggestionResult:
