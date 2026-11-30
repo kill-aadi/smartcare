@@ -1,20 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const ProviderScope(child: SmartCareApp()));
-}
+import 'app.dart';
+import 'core/api_client.dart';
+import 'core/auth_session.dart';
+import 'core/token_store.dart';
 
-/// Placeholder shell; the router and screens arrive with the auth feature.
-class SmartCareApp extends StatelessWidget {
-  const SmartCareApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SmartCare',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF0D6EFD), useMaterial3: true),
-      home: const Scaffold(body: Center(child: Text('SmartCare'))),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final store = SecureTokenStore();
+  final session = AuthSession(loggedIn: await store.refresh() != null);
+  runApp(
+    ProviderScope(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(store),
+        authSessionProvider.overrideWithValue(session),
+      ],
+      child: const SmartCareApp(),
+    ),
+  );
 }

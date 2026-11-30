@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auth_session.dart';
 import 'config.dart';
 import 'token_store.dart';
 
@@ -97,12 +98,9 @@ Dio buildApiClient(
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 
-/// Called when the session can't be refreshed; the router (milestone 6.2) listens to it.
-final loggedOutCallbackProvider = Provider<void Function()?>((ref) => null);
-
 final dioProvider = Provider<Dio>(
   (ref) => buildApiClient(
     ref.watch(tokenStoreProvider),
-    onLoggedOut: ref.watch(loggedOutCallbackProvider),
+    onLoggedOut: () => ref.read(authSessionProvider).markLoggedOut(),
   ),
 );
