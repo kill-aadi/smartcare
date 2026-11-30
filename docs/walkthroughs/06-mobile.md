@@ -51,6 +51,7 @@ paid, my bookings, prescriptions, prescription pay, complaints, hospitals nearby
 5. Today's active booking renders a `QueueCard`. Its `QueuePoller`:
    - calls `GET /api/bookings/<id>/queue/` immediately, then every 15 s;
    - pauses when the app is hidden or paused (`AppLifecycleListener`) and polls at once on resume;
+   - skips a tick while the previous request is still running;
    - is disposed with the card, so leaving the screen stops all requests.
 6. The server returns `{"token_no": 5, "current_token": 2, "ahead": 2, "eta_minutes": 30, "state": "waiting"}`.
    `queueLine()` turns it into **"Your token 5 · Now serving 2 · ~30 min"**.
@@ -95,6 +96,14 @@ A real bug. At 23:30 the 15:00–22:00 booking still offered **Cancel**, which t
 session. The app compared dates only, and on the phone's clock, but the emulator runs in GMT while sessions are in
 IST. `Booking.hasEnded/isToday/isUpcoming` now compare in hospital time (+05:30). There are tests pinned to exact
 UTC instants, and the widget tests build "today" in IST, so CI's UTC clock can't make them fail at night.
+
+**What did the end-of-milestone review find?**
+No critical problems; every model matched the backend's serializers. It found three things worth fixing. A token
+refresh that failed because of the network (offline, a timeout, a 502 during a restart) logged the patient out;
+now only the server refusing the refresh token does. My bookings' Pay and Cancel could be double-tapped and Cancel
+had no confirmation; both now disable while running, and Cancel asks first. And during an outage the queue card kept
+showing an old "Now serving 4" with no hint, so it now says the update failed and may be out of date. Each fix has
+a test that failed first.
 
 **Why plain Dart models instead of `json_serializable` or `freezed`?**
 Every field mapping is visible in one `fromJson`, there's no build step to explain, and the API is small. The cost
