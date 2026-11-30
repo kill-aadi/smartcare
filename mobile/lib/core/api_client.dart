@@ -34,22 +34,27 @@ Dio buildApiClient(
     refresher.httpClientAdapter = adapter;
   }
 
-  Future<String?>? refreshing;
+  Future<_Refresh>? refreshing;
 
-  Future<String?> refreshAccess() async {
+  Future<_Refresh> refreshAccess() async {
     final refresh = await store.refresh();
-    if (refresh == null) return null;
+    if (refresh == null) return const _Refresh.rejected();
     try {
       final response = await refresher.post<Map<String, dynamic>>(
         _refreshPath,
         data: {'refresh': refresh},
       );
       final access = response.data?['access'] as String?;
-      if (access == null) return null;
+      if (access == null) return const _Refresh.rejected();
       await store.save(access, response.data?['refresh'] as String? ?? refresh);
-      return access;
-    } on DioException {
-      return null;
+      return _Refresh.ok(access);
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      // Only the server saying "this refresh token is no good" ends the session. Offline, timeouts
+      // and 5xx keep the tokens: the request fails with "Can't reach SmartCare" and works later.
+      return status == 400 || status == 401
+          ? const _Refresh.rejected()
+          : const _Refresh.unavailable();
     }
   }
 
@@ -72,15 +77,15 @@ Dio buildApiClient(
         if (!retryable) return handler.next(error);
 
         final pending = refreshing ??= refreshAccess()
-            .then((access) async {
-              if (access == null) {
+            .then((result) async {
+              if (result.rejected) {
                 await store.clear();
                 onLoggedOut?.call();
               }
-              return access;
+              return result;
             })
             .whenComplete(() => refreshing = null);
-        final access = await pending;
+        final access = (await pending).access;
         if (access == null) return handler.next(error);
 
         request.extra[_retriedKey] = true;
@@ -104,3 +109,13 @@ final dioProvider = Provider<Dio>(
     onLoggedOut: () => ref.read(authSessionProvider).markLoggedOut(),
   ),
 );
+
+/// Outcome of one refresh attempt.
+class _Refresh {
+  const _Refresh.ok(String this.access) : rejected = false;
+  const _Refresh.rejected() : access = null, rejected = true;
+  const _Refresh.unavailable() : access = null, rejected = false;
+
+  final String? access;
+  final bool rejected; // the server refused the refresh token: log out
+}

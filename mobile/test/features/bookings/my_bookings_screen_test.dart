@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartcare_patient/core/api_error.dart';
 import 'package:smartcare_patient/core/config.dart';
 import 'package:smartcare_patient/features/bookings/booking_repository.dart';
 import 'package:smartcare_patient/features/bookings/my_bookings_screen.dart';
@@ -51,7 +54,10 @@ class FakeBookingRepository implements BookingRepository {
   final List<Booking> bookings;
   QueueStatus queueAnswer = status(4, 30);
   int queueCalls = 0;
+  bool failQueue = false;
   final cancelled = <int>[];
+  final paid = <int>[];
+  Completer<Payment>? payGate;
 
   @override
   Future<List<Booking>> mine() async => bookings;
@@ -59,6 +65,9 @@ class FakeBookingRepository implements BookingRepository {
   @override
   Future<QueueStatus> queue(int bookingId) async {
     queueCalls++;
+    if (failQueue) {
+      throw const ApiError(status: null, code: 'network', message: ApiError.networkMessage);
+    }
     return queueAnswer;
   }
 
@@ -72,7 +81,10 @@ class FakeBookingRepository implements BookingRepository {
   Future<Booking> book(int sessionId, String description) => throw UnimplementedError();
 
   @override
-  Future<Payment> pay(int bookingId) => throw UnimplementedError();
+  Future<Payment> pay(int bookingId) {
+    paid.add(bookingId);
+    return payGate!.future;
+  }
 }
 
 Future<FakeBookingRepository> pump(WidgetTester tester, List<Booking> bookings) async {
@@ -149,5 +161,65 @@ void main() {
     expect(find.text(simulatedPaymentCopy), findsOneWidget);
     expect(find.widgetWithText(TextButton, 'Cancel'), findsOneWidget);
     expect(find.widgetWithText(TextButton, 'Directions'), findsOneWidget);
+  });
+
+  testWidgets('Pay cannot be sent twice while the first payment is running', (tester) async {
+    final repository = FakeBookingRepository([
+      bookingOn(hospitalToday().add(const Duration(days: 1)), payment: 'pending'),
+    ])..payGate = Completer<Payment>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [bookingRepositoryProvider.overrideWithValue(repository)],
+        child: const MaterialApp(home: MyBookingsScreen()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Pay ₹300.00'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Pay ₹300.00'));
+    await tester.pump();
+
+    expect(repository.paid, [7]);
+    repository.payGate!.complete(
+      const Payment(reference: 'SIM-1', amount: '300.00', provider: 'simulated'),
+    );
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Cancel asks first, and Keep booking does nothing', (tester) async {
+    final repository = await pump(tester, [
+      bookingOn(hospitalToday().add(const Duration(days: 1))),
+    ]);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel this booking?'), findsOneWidget);
+    await tester.tap(find.text('Keep booking'));
+    await tester.pumpAndSettle();
+    expect(repository.cancelled, isEmpty);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel booking'));
+    await tester.pumpAndSettle();
+    expect(repository.cancelled, [7]);
+  });
+
+  testWidgets('a failed poll says the queue may be out of date', (tester) async {
+    final repository = await pump(tester, [bookingOn(hospitalToday())]);
+    expect(find.text('Your token 7 · Now serving 4 · ~30 min'), findsOneWidget);
+
+    repository.failQueue = true;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+
+    expect(find.text('Your token 7 · Now serving 4 · ~30 min'), findsOneWidget);
+    expect(find.textContaining("Couldn't update"), findsOneWidget);
+
+    repository.failQueue = false;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(find.textContaining("Couldn't update"), findsNothing);
   });
 }

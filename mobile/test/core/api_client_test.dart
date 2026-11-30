@@ -98,6 +98,36 @@ void main() {
     expect(adapter.requests.where((r) => r.path.endsWith('/refresh/')).length, 1);
   });
 
+  test('a refresh that fails on the network keeps the patient logged in', () async {
+    var loggedOut = 0;
+    final adapter = FakeAdapter((options) {
+      if (options.path.endsWith('/api/auth/token/refresh/')) {
+        throw DioException.connectionError(requestOptions: options, reason: 'offline');
+      }
+      return json(401, {'detail': 'expired'});
+    });
+    final dio = buildApiClient(store, adapter: adapter, onLoggedOut: () => loggedOut++);
+
+    await expectLater(dio.get<dynamic>('/api/bookings/'), throwsA(isA<DioException>()));
+
+    expect(loggedOut, 0);
+    expect(await store.refresh(), 'refresh-1');
+  });
+
+  test('a refresh the server answers with 5xx keeps the patient logged in', () async {
+    var loggedOut = 0;
+    final adapter = FakeAdapter((options) {
+      if (options.path.endsWith('/api/auth/token/refresh/')) return json(502, {'detail': 'down'});
+      return json(401, {'detail': 'expired'});
+    });
+    final dio = buildApiClient(store, adapter: adapter, onLoggedOut: () => loggedOut++);
+
+    await expectLater(dio.get<dynamic>('/api/bookings/'), throwsA(isA<DioException>()));
+
+    expect(loggedOut, 0);
+    expect(await store.access(), 'old-access');
+  });
+
   test('login requests are not retried through refresh', () async {
     final adapter = FakeAdapter((_) => json(401, {'detail': 'This app is for patients.'}));
     final dio = buildApiClient(store, adapter: adapter);
