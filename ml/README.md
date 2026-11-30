@@ -6,7 +6,80 @@ its own Python project (`uv`), separate from the Django backend, which only load
 > **Not medical advice.** SmartCare suggests which kind of doctor to see; it does not diagnose. In an emergency,
 > contact your local emergency number.
 
-_The model card (accuracy, confusion matrix, limitations) is added when the model is trained._
+## Model card
+
+| | |
+|---|---|
+| Task | Free-text symptoms (English) → one of 10 specialisations, with a probability for each |
+| Model | scikit-learn 1.9.1 `Pipeline`: `TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)` → `LogisticRegression(max_iter=2000, class_weight="balanced")` |
+| Version | `1.0.0`, artefact `backend/ai_suggest/model/specialization_clf.joblib` (+ `metadata.json`) |
+| Training data | 853 rows (dataset train split) |
+| Evaluation data | 212 rows (dataset test split, never seen in training) |
+| **Test accuracy** | **0.9434** (200 / 212) |
+| **Test macro-F1** | **0.9562** |
+| Used by | `POST /api/ai/suggest/`; below 0.40 top probability the app says "We're not sure — consider a General Physician." |
+
+Numbers are exactly what `uv run python -m smartcare_ml.train` printed; they're also in
+[`reports/metrics.json`](reports/metrics.json) with per-class precision and recall.
+
+![Confusion matrix on the held-out test set](reports/confusion_matrix.png)
+
+| Specialisation | Precision | Recall | F1 | Test rows |
+|---|---|---|---|---|
+| Cardiology | 1.000 | 1.000 | 1.000 | 10 |
+| Dermatology | 0.897 | 0.946 | 0.921 | 37 |
+| Endocrinology | 1.000 | 0.900 | 0.947 | 10 |
+| Gastroenterology | 0.926 | 0.926 | 0.926 | 27 |
+| General Physician | 0.946 | 0.898 | 0.922 | 59 |
+| General Surgery | 1.000 | 1.000 | 1.000 | 10 |
+| Neurology | 1.000 | 0.900 | 0.947 | 10 |
+| Orthopaedics | 0.952 | 1.000 | 0.976 | 20 |
+| Pulmonology | 0.952 | 1.000 | 0.976 | 20 |
+| Urology | 0.900 | 1.000 | 0.947 | 9 |
+
+Most mistakes are between General Physician and Dermatology. That's expected: chicken pox and allergies (mapped to
+General Physician) are described with rashes too.
+
+### Limitations (read these before quoting the accuracy)
+
+- **The 94% is on text written in the same style as the training data.** The dataset's descriptions were rewritten
+  by an LLM into long, regular sentences. Short everyday sentences are much harder, and the model says so with low
+  probabilities:
+
+  | Sentence | Top suggestion |
+  |---|---|
+  | "itchy red scaly patches on my elbows and scalp" | Dermatology 0.50 |
+  | "dry cough and fever for three days" | Pulmonology 0.23 |
+  | "my chest hurts when I climb stairs" | Pulmonology 0.16 (a cardiologist would be the better answer) |
+  | "headache" | General Physician 0.36 |
+  | "asdf qwer zxcv" | Dermatology 0.16 |
+
+  Everything below 0.40 falls back to "consider a General Physician", so in practice short or vague input sends
+  people to a GP. That's the safe default, and it's why the threshold exists.
+- **Small:** 1,065 rows covering 22 conditions. Anything outside them (eye problems, pregnancy, mental health,
+  injuries) gets a guess from the nearest condition it knows.
+- **10 of 12 specialisations:** the dataset has no ENT or gynaecology cases, so those are never suggested.
+- **English only**, and spelling mistakes hurt (it matches words, it doesn't understand them).
+- **Not medical advice.** It suggests which kind of doctor to see; it never diagnoses, and the app always shows the
+  disclaimer.
+
+### Why not BERT?
+
+The original 2025–26 report claimed a BERT model with 92% accuracy, but that model was never built. A TF-IDF +
+logistic-regression pipeline trains in seconds on a laptop, is a 250 KB file the Django container loads at start-up,
+and its probabilities are easy to threshold and explain. See ADR 0009 (added with the suggestion API).
+
+### Retrain
+
+```bash
+cd ml
+uv run python -m scripts.download_data
+uv run python -m smartcare_ml.train --out ../backend/ai_suggest/model
+```
+
+This overwrites the artefact, `metadata.json`, `reports/metrics.json` and `reports/confusion_matrix.png`. Update
+the numbers above from the printed output, and keep scikit-learn at the same version in `ml/` and `backend/` (the
+model file is a pickle).
 
 ## Dataset
 
@@ -52,5 +125,6 @@ canonical specialisations that would usually see that patient first, in
 ```bash
 cd ml
 uv run python -m scripts.download_data   # fetch + verify the dataset
-uv run pytest                            # tests (download the data first; the tests do it if missing)
+uv run pytest                            # tests (they download the data if it's missing)
+uv run python -m smartcare_ml.train --out ../backend/ai_suggest/model
 ```
