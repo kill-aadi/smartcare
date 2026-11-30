@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Complaints{% endblock %}
+{% block nav %}{% include "dashboards/admin/_nav.html" %}{% endblock %}
+{% block content %}
+<h1 class="h3">Complaints</h1>
+{% for complaint in complaints %}
+  {% include "dashboards/complaints/_complaint.html" with show_sender=True %}
+{% empty %}
+  <p class="text-secondary">No complaints yet.</p>
+{% endfor %}
+{% endblock %}
