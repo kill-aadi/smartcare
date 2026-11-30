@@ -172,7 +172,7 @@ def test_every_doctor_has_sessions_today_and_the_next_two_days(db):
 
     today = timezone.localdate()
     for doctor in Doctor.objects.all():
-        dates = set(doctor.sessions.values_list("date", flat=True))
+        dates = set(doctor.sessions.filter(date__gte=today).values_list("date", flat=True))
         assert dates == {today + dt.timedelta(days=n) for n in range(3)}, doctor
     assert not ConsultingSession.objects.filter(
         date=today, start_time__gt=dt.time(8), end_time__lt=dt.time(22)
@@ -190,7 +190,8 @@ def test_todays_bookings_mix_paid_and_pending_with_matching_payments(db):
     assert paid.exists()
     assert today.filter(payment_status=PaymentStatus.PENDING).exists()
     assert (
-        Payment.objects.count() == Booking.objects.filter(payment_status=PaymentStatus.PAID).count()
+        Payment.objects.filter(booking__isnull=False).count()
+        == Booking.objects.filter(payment_status=PaymentStatus.PAID).count()
     )
 
 
@@ -204,3 +205,77 @@ def test_flush_recreates_bookings(db):
 
     assert Booking.objects.count() == before
     assert _demo_booking().token_no == 5
+
+
+# ---- milestone 4: prescriptions, pharmacy requests, complaints ---------------------------------
+
+
+def test_demo_patient_has_prescriptions_from_past_consultations(db):
+    from prescriptions.models import Prescription
+
+    seed()
+
+    mine = Prescription.objects.filter(booking__patient__email="patient@smartcare.test")
+    assert mine.count() >= 2
+    for prescription in mine:
+        assert prescription.booking.session.date < timezone.localdate()
+        assert prescription.booking.status == "completed"
+        assert prescription.items.exists()
+
+
+def test_pharmacy_requests_cover_every_status(db):
+    from pharmacy.models import PharmacyRequest, RequestStatus
+
+    seed()
+
+    requests = PharmacyRequest.objects.all()
+    assert {r.status for r in requests} == set(RequestStatus.values)
+    assert requests.filter(
+        prescription__booking__patient__email="patient@smartcare.test",
+        status=RequestStatus.ACCEPTED,
+    ).exists()
+    assert requests.filter(status=RequestStatus.PAID, collected_at__isnull=False).exists()
+    for req in requests.filter(status=RequestStatus.PAID):
+        assert req.payments.count() == 1
+
+
+def test_demo_pharmacy_inbox_has_a_new_request(db, client):
+    seed()
+    client.force_login(User.objects.get(email="pharmacy@smartcare.test"))
+
+    html = client.get("/dashboard/pharmacy/").content.decode()
+
+    assert "New</span>" in html
+
+
+def test_complaints_half_answered(db):
+    from complaints.models import Complaint
+
+    seed()
+
+    assert Complaint.objects.count() == 4
+    assert Complaint.objects.filter(replied_at__isnull=False).count() == 2
+    assert {c.role for c in Complaint.objects.all()} >= {Role.PATIENT, Role.DOCTOR}
+
+
+def test_admin_chart_has_past_bookings(db):
+    from dashboards.stats import bookings_per_day
+
+    seed()
+
+    series = bookings_per_day(days=14, today=timezone.localdate())
+    assert sum(1 for _, count in series[:-1] if count) >= 3
+
+
+def test_flush_recreates_prescriptions_and_requests(db):
+    from complaints.models import Complaint
+    from pharmacy.models import PharmacyRequest
+    from prescriptions.models import Prescription
+
+    seed()
+    before = (Prescription.objects.count(), PharmacyRequest.objects.count())
+
+    seed("--flush")
+
+    assert (Prescription.objects.count(), PharmacyRequest.objects.count()) == before
+    assert Complaint.objects.count() == 4
