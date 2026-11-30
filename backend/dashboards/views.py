@@ -2,12 +2,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
+from django.utils import timezone
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from accounts.models import Role, User
 from core.exceptions import DomainError
 from dashboards.mixins import ApprovedHospitalRequiredMixin, RoleRequiredMixin
+from dashboards.stats import bookings_per_day, system_stats
 from hospitals.models import ApprovalStatus, Hospital
 from hospitals.services import approve_hospital, reject_hospital
 
@@ -59,8 +61,14 @@ class AdminHomeView(RoleRequiredMixin, TemplateView):
     template_name = "dashboards/admin/home.html"
 
     def get_context_data(self, **kwargs):
-        pending = Hospital.objects.filter(approval_status=ApprovalStatus.PENDING).count()
-        return super().get_context_data(pending_count=pending, **kwargs)
+        today = timezone.localdate()
+        series = bookings_per_day(days=14, today=today)
+        kwargs["stats"] = system_stats(today=today)
+        kwargs["chart"] = {
+            "labels": [day.strftime("%d %b") for day, _ in series],
+            "counts": [count for _, count in series],
+        }
+        return super().get_context_data(**kwargs)
 
 
 class HospitalHomeView(ApprovedHospitalRequiredMixin, TemplateView):
