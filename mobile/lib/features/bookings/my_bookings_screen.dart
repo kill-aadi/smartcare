@@ -92,18 +92,11 @@ class _BookingCard extends StatelessWidget {
   final VoidCallback onPay;
   final VoidCallback onCancel;
 
-  bool get _today {
-    final now = DateTime.now();
-    final d = booking.date;
-    return d.year == now.year && d.month == now.month && d.day == now.day;
-  }
-
-  bool get _upcoming => !booking.date.isBefore(DateTime.now().subtract(const Duration(days: 1)));
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final active = booking.isActive && _upcoming;
+    final now = DateTime.now();
+    final active = booking.isUpcoming(now);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -114,7 +107,7 @@ class _BookingCard extends StatelessWidget {
             Text('${booking.specialization} · ${booking.hospitalName}'),
             Text('${booking.when} · token ${booking.tokenNo}'),
             const SizedBox(height: 8),
-            if (active && _today)
+            if (active && booking.isToday(now))
               QueueCard(bookingId: booking.id)
             else if (active)
               Text('Starts ${booking.when.split(' · ').first} at ${booking.startTime}')

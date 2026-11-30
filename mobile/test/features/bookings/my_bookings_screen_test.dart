@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartcare_patient/core/config.dart';
 import 'package:smartcare_patient/features/bookings/booking_repository.dart';
 import 'package:smartcare_patient/features/bookings/my_bookings_screen.dart';
 import 'package:smartcare_patient/models/booking.dart';
 import 'package:smartcare_patient/models/queue_status.dart';
+
+/// Today's date at the hospital (IST), whatever zone the test machine is in.
+DateTime hospitalToday() => DateTime.now().toUtc().add(hospitalUtcOffset);
 
 String isoDate(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -93,7 +97,7 @@ void main() {
   });
 
   testWidgets('today\'s booking shows the live queue and refreshes every 15 s', (tester) async {
-    final repository = await pump(tester, [bookingOn(DateTime.now())]);
+    final repository = await pump(tester, [bookingOn(hospitalToday())]);
 
     expect(find.text('Your token 7 · Now serving 4 · ~30 min'), findsOneWidget);
 
@@ -106,7 +110,7 @@ void main() {
   });
 
   testWidgets('polling stops when the screen is gone (no timers left)', (tester) async {
-    final repository = await pump(tester, [bookingOn(DateTime.now())]);
+    final repository = await pump(tester, [bookingOn(hospitalToday())]);
 
     await tester.pumpWidget(const SizedBox());
     final calls = repository.queueCalls;
@@ -116,16 +120,29 @@ void main() {
   });
 
   testWidgets('a future booking shows when it starts instead of an ETA', (tester) async {
-    final repository = await pump(tester, [bookingOn(DateTime.now().add(const Duration(days: 2)))]);
+    final repository = await pump(tester, [
+      bookingOn(hospitalToday().add(const Duration(days: 2))),
+    ]);
 
     expect(find.textContaining('Starts '), findsOneWidget);
     expect(find.textContaining('Now serving'), findsNothing);
     expect(repository.queueCalls, 0);
   });
 
+  testWidgets('a session that has ended offers no Cancel or Pay', (tester) async {
+    final repository = await pump(tester, [
+      bookingOn(hospitalToday().subtract(const Duration(days: 1)), payment: 'pending'),
+    ]);
+
+    expect(find.text('Session ended'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Cancel'), findsNothing);
+    expect(find.textContaining('Pay'), findsNothing);
+    expect(repository.queueCalls, 0);
+  });
+
   testWidgets('an unpaid booking offers Pay, Cancel and Directions', (tester) async {
     await pump(tester, [
-      bookingOn(DateTime.now().add(const Duration(days: 1)), payment: 'pending'),
+      bookingOn(hospitalToday().add(const Duration(days: 1)), payment: 'pending'),
     ]);
 
     expect(find.widgetWithText(FilledButton, 'Pay ₹300.00'), findsOneWidget);

@@ -1,3 +1,4 @@
+import '../core/config.dart';
 import 'session.dart';
 
 class Booking {
@@ -62,6 +63,31 @@ class Booking {
   final bool hasPrescription;
 
   bool get isActive => status == 'booked';
+
+  /// When the session ends, as a UTC instant (session times are hospital time).
+  DateTime get endsAtUtc {
+    final parts = endTime.split(':').map(int.parse).toList();
+    return DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+      parts[0],
+      parts[1],
+    ).subtract(hospitalUtcOffset);
+  }
+
+  bool hasEnded(DateTime now) => !now.toUtc().isBefore(endsAtUtc);
+
+  /// Is the session on the hospital's current date?
+  bool isToday(DateTime now) {
+    final hospitalNow = now.toUtc().add(hospitalUtcOffset);
+    return date.year == hospitalNow.year &&
+        date.month == hospitalNow.month &&
+        date.day == hospitalNow.day;
+  }
+
+  /// Still bookable-side actions (pay, cancel, follow the queue): booked and not over.
+  bool isUpcoming(DateTime now) => isActive && !hasEnded(now);
   bool get isPaid => paymentStatus == 'paid';
   String get when => '${formatDate(date)} · $startTime–$endTime';
 }
