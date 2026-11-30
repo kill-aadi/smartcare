@@ -14,7 +14,8 @@
         {% if serving.description %}· “{{ serving.description }}”{% endif %}
       </p>
       {% if serving.status == "booked" %}
-        <div class="d-flex gap-2 mb-3">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <a class="btn btn-sm btn-primary" href="{% url 'dashboards:doctor-prescribe' serving.pk %}">Write prescription</a>
           <button class="btn btn-sm btn-success" hx-post="{% url 'dashboards:doctor-booking-complete' serving.pk %}"
                   hx-target="#queue-{{ session.pk }}" hx-swap="outerHTML">Mark consultation complete</button>
           <button class="btn btn-sm btn-outline-secondary" hx-post="{% url 'dashboards:doctor-booking-no-show' serving.pk %}"
