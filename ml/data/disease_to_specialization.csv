@@ -1,0 +1,23 @@
+disease,specialization,reason
+allergy,General Physician,"Symptoms in this dataset are varied and whole-body (tiredness, itchy throat, cramps); a GP assesses and refers"
+arthritis,Orthopaedics,Joint pain and stiffness
+bronchial asthma,Pulmonology,"Breathlessness, wheezing and cough"
+cervical spondylosis,Orthopaedics,Neck and back pain from wear of the spine
+chicken pox,General Physician,Viral fever with a rash; managed in primary care
+common cold,General Physician,Self-limiting viral infection; primary care
+dengue,General Physician,"Viral fever; a GP diagnoses, monitors and refers if severe"
+diabetes,Endocrinology,Blood-sugar (hormone) disorder
+drug reaction,Dermatology,Most descriptions are rashes and itching after a medicine
+fungal infection,Dermatology,Skin infection
+gastroesophageal reflux disease,Gastroenterology,"Heartburn and acid reflux"
+hypertension,Cardiology,High blood pressure
+impetigo,Dermatology,Bacterial skin infection
+jaundice,Gastroenterology,"Liver-related: yellow skin and eyes, dark urine"
+malaria,General Physician,Fever from infection; primary care diagnoses and treats
+migraine,Neurology,Recurring severe headaches
+peptic ulcer disease,Gastroenterology,Stomach or duodenal ulcer
+pneumonia,Pulmonology,Lung infection
+psoriasis,Dermatology,"Chronic skin condition: red, scaly patches"
+typhoid,General Physician,Fever from infection; primary care diagnoses and treats
+urinary tract infection,Urology,Burning or frequent urination
+varicose veins,General Surgery,Swollen leg veins; treated surgically (no vascular surgery in the canonical list)

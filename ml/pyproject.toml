@@ -1,0 +1,29 @@
+[project]
+name = "smartcare-ml"
+version = "1.0.0"
+description = "SmartCare symptom-to-specialisation classifier: data, training and evaluation"
+requires-python = "==3.12.*"
+dependencies = [
+    "joblib==1.6.0",
+    "matplotlib==3.11.2",
+    "scikit-learn==1.9.1",  # must equal backend/pyproject.toml (the artefact is pickled)
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
