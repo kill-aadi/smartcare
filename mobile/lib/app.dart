@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/auth_session.dart';
 import 'features/auth/login_screen.dart';
+import 'features/bookings/my_bookings_screen.dart';
 import 'features/doctors/doctor_sessions_screen.dart';
 import 'features/hospitals/hospital_detail_screen.dart';
 import 'features/hospitals/hospital_list_screen.dart';
@@ -41,7 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           doctorName: state.extra as String?,
         ),
       ),
-      GoRoute(path: '/bookings', builder: (_, _) => const ComingSoon('My bookings')),
+      GoRoute(path: '/bookings', builder: (_, _) => const MyBookingsScreen()),
       GoRoute(path: '/prescriptions', builder: (_, _) => const ComingSoon('Prescriptions')),
       GoRoute(path: '/prescriptions/:id', builder: (_, _) => const ComingSoon('Prescription')),
       GoRoute(path: '/complaints', builder: (_, _) => const ComingSoon('Complaints')),
