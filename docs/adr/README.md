@@ -12,3 +12,4 @@ Short, one-page records of decisions that shape SmartCare. New decisions copy [0
 | [0006](0006-no-entra-external-id-login.md) | Keep app logins in Django (no Entra External ID) | Accepted |
 | [0007](0007-jwt-for-mobile-session-for-web.md) | JWT for the patient app, sessions for the web dashboards | Accepted |
 | [0008](0008-simulated-payments.md) | Simulated payments in v1 | Accepted |
+| [0009](0009-classifier-over-bert-claim.md) | A small TF-IDF classifier instead of the report's BERT claim | Accepted |

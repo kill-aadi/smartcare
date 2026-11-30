@@ -2,6 +2,7 @@
 
 from django.urls import include, path
 
+from ai_suggest import api as ai_api
 from bookings import api as bookings_api
 from complaints import api as complaints_api
 from doctors import api as doctors_api
@@ -28,4 +29,5 @@ urlpatterns = [
     path("pharmacy-requests/<int:pk>/", pharmacy_api.PharmacyRequestDetailView.as_view()),
     path("pharmacy-requests/<int:pk>/pay/", pharmacy_api.PharmacyRequestPayView.as_view()),
     path("complaints/", complaints_api.ComplaintListCreateView.as_view()),
+    path("ai/suggest/", ai_api.SuggestView.as_view()),
 ]
