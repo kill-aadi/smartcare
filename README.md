@@ -5,7 +5,7 @@ Science final-year project, rebuilt properly and then migrated to Azure.
 
 [![CI](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml/badge.svg)](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml)
 
-> 🚧 **Rebuild in progress — milestone 4 of 7.** This README only describes what the code does today.
+> 🚧 **Rebuild in progress — milestone 5 of 7.** This README only describes what the code does today.
 
 ## The story
 
@@ -25,7 +25,7 @@ _Coming in milestone 7._
 | Hospital | Web dashboard | Self-register with licence upload and map coordinates; once approved, add/edit/deactivate its doctors, add pharmacies and see its doctors' bookings by date; file complaints to the admin |
 | Doctor | Web dashboard | Create consulting sessions (date, time, fee, capacity); run today's live queue: **Call next**, mark consultation complete or no-show (updates every 5 s); write structured prescriptions (diagnosis + medicine lines), which completes the consultation; file complaints |
 | Pharmacy | Web dashboard | Inbox of prescriptions forwarded by patients: accept with a price or reject, mark paid at the counter, mark collected; file complaints |
-| Patient | REST API (Flutter app in milestone 6) | Register, log in with JWT, browse specialisations, doctors and approved hospitals sorted by distance; see a doctor's sessions and seats left; book (atomic, sequential token numbers), cancel, pay (simulated) and follow the live queue ("token 5 · now serving 2 · ~30 min"); read prescriptions, forward one to a pharmacy at the same hospital, follow and pay the request (simulated); file complaints and read replies |
+| Patient | REST API (Flutter app in milestone 6) | Register, log in with JWT, browse specialisations, doctors and approved hospitals sorted by distance; see a doctor's sessions and seats left; book (atomic, sequential token numbers), cancel, pay (simulated) and follow the live queue ("token 5 · now serving 2 · ~30 min"); read prescriptions, forward one to a pharmacy at the same hospital, follow and pay the request (simulated); file complaints and read replies; **AI suggestion**: describe symptoms, get the kind of doctor to see and ranked doctors nearby |
 
 Pending or rejected hospitals see a status page instead of their dashboard, and nothing of theirs is visible to
 patients.
@@ -33,6 +33,22 @@ patients.
 Payments are **simulated**: "Pay" records a `SIM-…` reference and marks the booking or pharmacy bill paid; no money moves
 ([ADR 0008](docs/adr/0008-simulated-payments.md)). Waiting times are estimates (tokens to go × the doctor's
 average minutes per patient), never promises.
+
+## AI suggestion
+
+`POST /api/ai/suggest/` takes a patient's symptoms in plain English and returns the three most likely
+specialisations with probabilities, plus doctors of the top one ranked by distance (0.5), soonest free session (0.3)
+and fee (0.2). Below 40% confidence it answers **"We're not sure — consider a General Physician."** and lists GPs.
+
+The model is a small TF-IDF + logistic-regression classifier trained on the Apache-2.0
+`gretelai/symptom_to_diagnosis` dataset. On the dataset's 212 held-out descriptions it scores **94.3% accuracy**
+(macro-F1 0.956). Those descriptions are long and LLM-written like the training data; short everyday sentences
+usually score below 40% and fall back to a GP. The [model card](ml/README.md) has the confusion matrix and every
+limitation, and [ADR 0009](docs/adr/0009-classifier-over-bert-claim.md) explains why it replaced the original
+report's BERT claim.
+
+> **Not medical advice.** SmartCare suggests which kind of doctor to see; it does not diagnose. In an emergency,
+> contact your local emergency number.
 
 ## Tech stack
 
@@ -42,9 +58,10 @@ average minutes per patient), never promises.
 | Database | PostgreSQL 16 |
 | Local runtime | Docker Compose |
 | Web UI | Django templates, Bootstrap 5, htmx, Chart.js (vendored) |
+| ML | scikit-learn (TF-IDF + logistic regression), trained in [`ml/`](ml/README.md) |
 | Quality | pytest, ruff, pre-commit, GitHub Actions |
 
-_More rows are added as each milestone lands (Flutter app, ML model)._
+_The Flutter app row arrives in milestone 6._
 
 ## Quickstart
 
