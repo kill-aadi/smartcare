@@ -318,6 +318,8 @@ class Command(BaseCommand):
             )
             patients = [demo_patient, *random.sample(others, 2)]
             bookings = self._book(session, patients, paid=[True] * len(patients))
+            session.current_token = len(bookings)  # everyone was called (prescribing requires it)
+            session.save(update_fields=["current_token"])
             prescription = self._prescribe(demo_doctor, bookings[0])
             if days_ago == 1:  # someone else's prescription waits in pharmacy@'s inbox
                 other = self._prescribe(demo_doctor, bookings[1])
@@ -333,6 +335,8 @@ class Command(BaseCommand):
                 session = self._session(doctor, date, start, end, random.choice(FEES))
                 patients = random.sample(others, random.randint(0, 4))
                 self._close(self._book(session, patients, paid=[True] * len(patients)))
+                session.current_token = len(patients)
+                session.save(update_fields=["current_token"])
 
         self.stdout.write(
             "  past consultations; patient@ has 4 prescriptions (rejected, collected, priced, "

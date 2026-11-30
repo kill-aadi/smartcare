@@ -23,7 +23,7 @@
     {% for item in formset %}{% include "dashboards/doctor/_prescription_item_row.html" with item=item next_n=None %}{% endfor %}
   </div>
   <div class="mb-3">
-    <button type="button" id="add-item" class="btn btn-sm btn-outline-primary"
+    <button type="button" id="add-item" class="btn btn-sm btn-outline-primary" hx-sync="this:drop"
             hx-get="{% url 'dashboards:doctor-prescribe-item-row' booking.pk %}?n={{ formset.total_form_count }}"
             hx-target="#items" hx-swap="beforeend">+ Add medicine</button>
   </div>

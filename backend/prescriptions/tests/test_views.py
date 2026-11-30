@@ -7,7 +7,7 @@ from prescriptions.models import Prescription
 
 @pytest.fixture
 def booking(db):
-    return BookingFactory(description="Dry cough for a week")
+    return BookingFactory(session__current_token=1, token_no=1, description="Dry cough for a week")
 
 
 @pytest.fixture

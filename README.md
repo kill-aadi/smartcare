@@ -5,7 +5,7 @@ Science final-year project, rebuilt properly and then migrated to Azure.
 
 [![CI](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml/badge.svg)](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml)
 
-> 🚧 **Rebuild in progress — milestone 3 of 7.** This README only describes what the code does today.
+> 🚧 **Rebuild in progress — milestone 4 of 7.** This README only describes what the code does today.
 
 ## The story
 
@@ -21,16 +21,16 @@ _Coming in milestone 7._
 
 | Role | Where | What works today |
 |---|---|---|
-| Admin | Web dashboard | Approve or reject hospital registrations (with reason), view licence proofs, list users |
-| Hospital | Web dashboard | Self-register with licence upload and map coordinates; once approved, add/edit/deactivate its doctors, add pharmacies and see its doctors' bookings by date |
-| Doctor | Web dashboard | Create consulting sessions (date, time, fee, capacity); run today's live queue: **Call next**, mark consultation complete or no-show (updates every 5 s) |
-| Pharmacy | Web dashboard | Log in (prescription inbox arrives in milestone 4) |
-| Patient | REST API (Flutter app in milestone 6) | Register, log in with JWT, browse specialisations, doctors and approved hospitals sorted by distance; see a doctor's sessions and seats left; book (atomic, sequential token numbers), cancel, pay (simulated) and follow the live queue ("token 5 · now serving 2 · ~30 min") |
+| Admin | Web dashboard | Overview with system counts and a 14-day bookings chart; approve or reject hospital registrations (with reason), view licence proofs, list users; read and answer complaints |
+| Hospital | Web dashboard | Self-register with licence upload and map coordinates; once approved, add/edit/deactivate its doctors, add pharmacies and see its doctors' bookings by date; file complaints to the admin |
+| Doctor | Web dashboard | Create consulting sessions (date, time, fee, capacity); run today's live queue: **Call next**, mark consultation complete or no-show (updates every 5 s); write structured prescriptions (diagnosis + medicine lines), which completes the consultation; file complaints |
+| Pharmacy | Web dashboard | Inbox of prescriptions forwarded by patients: accept with a price or reject, mark paid at the counter, mark collected; file complaints |
+| Patient | REST API (Flutter app in milestone 6) | Register, log in with JWT, browse specialisations, doctors and approved hospitals sorted by distance; see a doctor's sessions and seats left; book (atomic, sequential token numbers), cancel, pay (simulated) and follow the live queue ("token 5 · now serving 2 · ~30 min"); read prescriptions, forward one to a pharmacy at the same hospital, follow and pay the request (simulated); file complaints and read replies |
 
 Pending or rejected hospitals see a status page instead of their dashboard, and nothing of theirs is visible to
 patients.
 
-Payments are **simulated**: "Pay" records a `SIM-…` reference and marks the booking paid; no money moves
+Payments are **simulated**: "Pay" records a `SIM-…` reference and marks the booking or pharmacy bill paid; no money moves
 ([ADR 0008](docs/adr/0008-simulated-payments.md)). Waiting times are estimates (tokens to go × the doctor's
 average minutes per patient), never promises.
 
@@ -41,6 +41,7 @@ average minutes per patient), never promises.
 | Backend | Python 3.12, Django 5.2, Django REST Framework, drf-spectacular (OpenAPI) |
 | Database | PostgreSQL 16 |
 | Local runtime | Docker Compose |
+| Web UI | Django templates, Bootstrap 5, htmx, Chart.js (vendored) |
 | Quality | pytest, ruff, pre-commit, GitHub Actions |
 
 _More rows are added as each milestone lands (Flutter app, ML model)._
@@ -65,7 +66,8 @@ docker compose exec web python manage.py seed_demo          # add --flush to rec
 ```
 
 The demo creates sessions for today (08:00–15:00 and 15:00–22:00 IST), tomorrow and the day after, with
-some of today's seats already booked. Reseed with `--flush` on another day to move them to the new dates.
+some of today's seats already booked, plus past consultations with prescriptions, pharmacy requests
+in every state and a few complaints. Reseed with `--flush` on another day to move them to the new dates.
 
 Then open <http://localhost:8000/> for the dashboards and <http://localhost:8000/api/docs/> for the interactive API
 documentation. No `.env` file is needed; copy `.env.example` to `.env` if you want to override the defaults.
@@ -81,9 +83,9 @@ reserved `.test` domain. Every account's password is `demo-pass-123`.
 | Hospital | `hospital@smartcare.test` | Riverside Demo Hospital (approved) |
 | Hospital | `pending-hospital@smartcare.test` | Awaiting approval |
 | Hospital | `rejected-hospital@smartcare.test` | Rejected, with a reason |
-| Doctor | `doctor@smartcare.test` | General Physician at Riverside. **Today** shows a live queue: now serving 2 of 6 |
-| Pharmacy | `pharmacy@smartcare.test` | Riverside's pharmacy |
-| Patient | `patient@smartcare.test` | Use with the API (`POST /api/auth/token/`). Holds token 5 in `doctor@`'s queue today |
+| Doctor | `doctor@smartcare.test` | General Physician at Riverside. **Today** shows a live queue: now serving 2 of 6 (try **Write prescription**) |
+| Pharmacy | `pharmacy@smartcare.test` | Riverside's pharmacy. One new request in the inbox |
+| Patient | `patient@smartcare.test` | Use with the API (`POST /api/auth/token/`). Holds token 5 in `doctor@`'s queue today; has 4 past prescriptions (one priced by the pharmacy, waiting to be paid; one not sent yet) |
 
 ## What I improved since uni
 

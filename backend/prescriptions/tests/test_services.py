@@ -24,7 +24,7 @@ ITEMS = [
 
 @pytest.fixture
 def booking(db):
-    return BookingFactory()
+    return BookingFactory(session__current_token=1, token_no=1)  # the patient being seen
 
 
 def _write(booking, doctor=None, items=ITEMS, **kw):
