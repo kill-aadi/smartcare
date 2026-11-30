@@ -1,0 +1,22 @@
+{
+  "model_version": "1.0.0",
+  "trained_at": "2026-11-30T16:29:17+00:00",
+  "sklearn_version": "1.9.1",
+  "dataset": "gretelai/symptom_to_diagnosis@722cfb0 (Apache-2.0)",
+  "labels": [
+    "Cardiology",
+    "Dermatology",
+    "Endocrinology",
+    "Gastroenterology",
+    "General Physician",
+    "General Surgery",
+    "Neurology",
+    "Orthopaedics",
+    "Pulmonology",
+    "Urology"
+  ],
+  "test_accuracy": 0.9434,
+  "test_macro_f1": 0.9562,
+  "n_train": 853,
+  "n_test": 212
+}

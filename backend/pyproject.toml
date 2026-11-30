@@ -9,8 +9,10 @@ dependencies = [
     "djangorestframework==3.18.3",
     "djangorestframework-simplejwt==5.5.1",
     "drf-spectacular==0.30.0",
+    "joblib==1.6.0",
     "pillow==13.0.0",
     "psycopg[binary]==3.3.9",
+    "scikit-learn==1.9.1",  # must equal ml/pyproject.toml (the model file is a pickle)
 ]
 
 [dependency-groups]

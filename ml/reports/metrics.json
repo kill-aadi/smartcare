@@ -1,0 +1,68 @@
+{
+  "test_accuracy": 0.9434,
+  "test_macro_f1": 0.9562,
+  "n_train": 853,
+  "n_test": 212,
+  "per_class": {
+    "Cardiology": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 10
+    },
+    "Dermatology": {
+      "precision": 0.8974,
+      "recall": 0.9459,
+      "f1-score": 0.9211,
+      "support": 37
+    },
+    "Endocrinology": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1-score": 0.9474,
+      "support": 10
+    },
+    "Gastroenterology": {
+      "precision": 0.9259,
+      "recall": 0.9259,
+      "f1-score": 0.9259,
+      "support": 27
+    },
+    "General Physician": {
+      "precision": 0.9464,
+      "recall": 0.8983,
+      "f1-score": 0.9217,
+      "support": 59
+    },
+    "General Surgery": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 10
+    },
+    "Neurology": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1-score": 0.9474,
+      "support": 10
+    },
+    "Orthopaedics": {
+      "precision": 0.9524,
+      "recall": 1.0,
+      "f1-score": 0.9756,
+      "support": 20
+    },
+    "Pulmonology": {
+      "precision": 0.9524,
+      "recall": 1.0,
+      "f1-score": 0.9756,
+      "support": 20
+    },
+    "Urology": {
+      "precision": 0.9,
+      "recall": 1.0,
+      "f1-score": 0.9474,
+      "support": 9
+    }
+  }
+}
