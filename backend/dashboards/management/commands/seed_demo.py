@@ -18,12 +18,21 @@ from faker import Faker
 
 from accounts.models import Gender, PatientProfile, Role, User
 from bookings.models import Booking, BookingStatus, ConsultingSession
+from complaints.models import Complaint
 from doctors.models import Doctor, Specialization
 from doctors.services import create_doctor
 from hospitals.models import ApprovalStatus, Hospital
 from hospitals.services import register_hospital
-from payments.services import pay_booking
-from pharmacy.services import create_pharmacy
+from payments.services import pay_booking, pay_pharmacy_request
+from pharmacy.models import Pharmacy
+from pharmacy.services import (
+    accept_request,
+    create_pharmacy,
+    forward_prescription,
+    mark_collected,
+    reject_request,
+)
+from prescriptions.services import write_prescription
 
 DEMO_DOMAIN = "@smartcare.test"
 DEMO_PASSWORD = "demo-pass-123"
@@ -95,6 +104,39 @@ COMPLAINTS = [
 TODAY_SLOTS = [(dt.time(8), dt.time(15)), (dt.time(15), dt.time(22))]
 LATER_SLOTS = [(dt.time(9), dt.time(13)), (dt.time(14), dt.time(18))]
 FEES = [Decimal("200"), Decimal("300"), Decimal("400"), Decimal("500")]
+# Past consultations with doctor@ give patient@ prescriptions, one for each stage of a pharmacy
+# request (days ago -> what happened to it): rejected, paid and collected, priced, not yet sent.
+DEMO_HISTORY = {12: "rejected", 8: "collected", 4: "accepted", 1: None}
+OTHER_DOCTORS_PAST_DAYS = (2, 6, 10)  # so the admin's 14-day chart has bars
+MEDICINES = [
+    ("Paracetamol 500 mg", "1 tablet", "3 times a day", "5 days"),
+    ("Cetirizine 10 mg", "1 tablet", "at night", "7 days"),
+    ("Amoxicillin 500 mg", "1 capsule", "3 times a day", "5 days"),
+    ("Omeprazole 20 mg", "1 capsule", "before breakfast", "14 days"),
+    ("ORS sachet", "1 sachet in 1 litre of water", "after each loose stool", "3 days"),
+    ("Vitamin D3 60,000 IU", "1 capsule", "once a week", "8 weeks"),
+]
+DIAGNOSES = [
+    ("Fever and body ache", "Viral fever"),
+    ("Sneezing and itchy eyes", "Allergic rhinitis"),
+    ("Burning stomach pain after meals", "Gastritis"),
+    ("Tiredness and aching bones", "Vitamin D deficiency"),
+]
+DEMO_COMPLAINTS = [  # (sender email, message, admin reply or "")
+    (
+        "patient@smartcare.test",
+        "The app showed the wrong waiting time yesterday evening.",
+        "Thanks. The estimate assumes 10 minutes per patient; we've asked the doctor to update it.",
+    ),
+    ("doctor@smartcare.test", "Please let me print a prescription.", ""),
+    (
+        "pharmacy@smartcare.test",
+        "A patient sent the same prescription twice.",
+        "That's no longer possible: a prescription can be open at one pharmacy at a time.",
+    ),
+    ("hospital@smartcare.test", "We need a way to add a doctor's photo.", ""),
+]
+
 DEMO_QUEUE_SIZE = 6  # doctor@'s live session: tokens 1-6, now serving 2, patient@ holds 5
 DEMO_PATIENT_TOKEN = 5
 
@@ -127,9 +169,11 @@ class Command(BaseCommand):
 
         self._seed_people()
         self._seed_sessions_and_bookings()
+        self._seed_history()
+        self._seed_complaints()
         self.stdout.write(self.style.SUCCESS("Demo data created. Logins use " + DEMO_PASSWORD))
 
-    # ---- steps (later milestones add _seed_sessions(), _seed_prescriptions(), ...) -------------
+    # ---- steps --------------------------------------------------------------------------------
 
     def _seed_people(self) -> None:
         User.objects.create_superuser(f"admin{DEMO_DOMAIN}", password=DEMO_PASSWORD)
@@ -258,6 +302,89 @@ class Command(BaseCommand):
                 pay_booking(patient, booking)
             bookings.append(booking)
         return bookings
+
+    def _seed_history(self) -> None:
+        """Past consultations, prescriptions and pharmacy requests in every state."""
+        today = timezone.localdate()
+        demo_patient = User.objects.get(email="patient@smartcare.test")
+        others = list(User.objects.filter(role=Role.PATIENT).exclude(pk=demo_patient.pk))
+        demo_doctor = Doctor.objects.get(user__email="doctor@smartcare.test")
+        pharmacy = Pharmacy.objects.get(user__email="pharmacy@smartcare.test")
+
+        for days_ago, outcome in DEMO_HISTORY.items():
+            start, end = LATER_SLOTS[days_ago % 2]
+            session = self._session(
+                demo_doctor, today - dt.timedelta(days=days_ago), start, end, Decimal("300")
+            )
+            patients = [demo_patient, *random.sample(others, 2)]
+            bookings = self._book(session, patients, paid=[True] * len(patients))
+            prescription = self._prescribe(demo_doctor, bookings[0])
+            if days_ago == 1:  # someone else's prescription waits in pharmacy@'s inbox
+                other = self._prescribe(demo_doctor, bookings[1])
+                forward_prescription(other.booking.patient, other, pharmacy)
+            self._close(bookings[1 if days_ago != 1 else 2 :])
+            if outcome:
+                self._send_to_pharmacy(prescription, pharmacy, outcome)
+
+        for doctor in Doctor.objects.exclude(pk=demo_doctor.pk).order_by("pk"):
+            for days_ago in OTHER_DOCTORS_PAST_DAYS:
+                start, end = LATER_SLOTS[days_ago % 2]
+                date = today - dt.timedelta(days=days_ago)
+                session = self._session(doctor, date, start, end, random.choice(FEES))
+                patients = random.sample(others, random.randint(0, 4))
+                self._close(self._book(session, patients, paid=[True] * len(patients)))
+
+        self.stdout.write(
+            "  past consultations; patient@ has 4 prescriptions (rejected, collected, priced, "
+            "not sent); pharmacy@ has a new request"
+        )
+
+    def _prescribe(self, doctor, booking):
+        symptoms, diagnosis = random.choice(DIAGNOSES)
+        medicines = random.sample(MEDICINES, random.randint(1, 3))
+        items = [
+            dict(zip(("medicine", "dosage", "frequency", "duration"), m, strict=True))
+            for m in medicines
+        ]
+        return write_prescription(
+            doctor,
+            booking,
+            symptoms=symptoms,
+            diagnosis=diagnosis,
+            notes="Drink plenty of water.",
+            items=items,
+        )
+
+    @staticmethod
+    def _close(bookings) -> None:
+        for booking in bookings:
+            booking.status = random.choice([BookingStatus.COMPLETED] * 4 + [BookingStatus.NO_SHOW])
+            booking.save(update_fields=["status"])
+
+    @staticmethod
+    def _send_to_pharmacy(prescription, pharmacy, outcome: str) -> None:
+        patient = prescription.booking.patient
+        req = forward_prescription(patient, prescription, pharmacy)
+        if outcome == "rejected":
+            reject_request(pharmacy, req)
+            return
+        accept_request(pharmacy, req, Decimal(random.choice(["180", "250", "420"])))
+        if outcome == "collected":
+            pay_pharmacy_request(patient, req)
+            mark_collected(pharmacy, req)
+
+    def _seed_complaints(self) -> None:
+        # Replies are written directly: reply_to_complaint() would print an email per reply.
+        for email, message, reply in DEMO_COMPLAINTS:
+            sender = User.objects.get(email=email)
+            Complaint.objects.create(
+                sender=sender,
+                role=sender.role,
+                message=message,
+                reply=reply,
+                replied_at=timezone.now() if reply else None,
+            )
+        self.stdout.write(f"  {len(DEMO_COMPLAINTS)} complaints, 2 answered")
 
     @staticmethod
     def _set_status(hospital: Hospital, status: str, admin: User) -> None:
