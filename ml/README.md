@@ -14,7 +14,7 @@ its own Python project (`uv`), separate from the Django backend, which only load
 | Model | scikit-learn 1.9.1 `Pipeline`: `TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)` → `LogisticRegression(max_iter=2000, class_weight="balanced")` |
 | Version | `1.0.0`, artefact `backend/ai_suggest/model/specialization_clf.joblib` (+ `metadata.json`) |
 | Training data | 853 rows (dataset train split) |
-| Evaluation data | 212 rows (dataset test split, never seen in training) |
+| Evaluation data | 212 rows (the dataset's own test split; 1 is also in the train split, see limitations) |
 | **Test accuracy** | **0.9434** (200 / 212) |
 | **Test macro-F1** | **0.9562** |
 | Used by | `POST /api/ai/suggest/`; below 0.40 top probability the app says "We're not sure — consider a General Physician." |
@@ -37,8 +37,8 @@ Numbers are exactly what `uv run python -m smartcare_ml.train` printed; they're 
 | Pulmonology | 0.952 | 1.000 | 0.976 | 20 |
 | Urology | 0.900 | 1.000 | 0.947 | 9 |
 
-Most mistakes are between General Physician and Dermatology. That's expected: chicken pox and allergies (mapped to
-General Physician) are described with rashes too.
+The 12 mistakes: 4 between General Physician and Dermatology (chicken pox and allergies, mapped to General
+Physician, are described with rashes too), 3 between General Physician and Gastroenterology, and 5 one-offs.
 
 ### Limitations (read these before quoting the accuracy)
 
@@ -56,6 +56,9 @@ General Physician) are described with rashes too.
 
   Everything below 0.40 falls back to "consider a General Physician", so in practice short or vague input sends
   people to a GP. That's the safe default, and it's why the threshold exists.
+- **The dataset's own split isn't perfectly clean:** 1 test sentence also appears in the train split, and 9 more
+  are near-copies of a training sentence (TF-IDF cosine similarity above 0.9). Without those 9, accuracy is
+  0.9458 (192 / 203), so they don't inflate the headline number, but the test set isn't fully independent.
 - **Small:** 1,065 rows covering 22 conditions. Anything outside them (eye problems, pregnancy, mental health,
   injuries) gets a guess from the nearest condition it knows.
 - **10 of 12 specialisations:** the dataset has no ENT or gynaecology cases, so those are never suggested.
