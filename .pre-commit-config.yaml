@@ -20,3 +20,10 @@ repos:
         files: ^(backend|ml)/
       - id: ruff-format
         files: ^(backend|ml)/
+  - repo: local
+    hooks:
+      - id: dart-format
+        name: dart format
+        entry: dart format
+        language: system
+        files: ^mobile/(lib|test)/.*\.dart$
