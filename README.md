@@ -5,7 +5,7 @@ Science final-year project, rebuilt properly and then migrated to Azure.
 
 [![CI](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml/badge.svg)](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml)
 
-> 🚧 **Rebuild in progress — milestone 5 of 7.** This README only describes what the code does today.
+> 🚧 **Rebuild in progress — milestone 6 of 7.** This README only describes what the code does today.
 
 ## The story
 
@@ -25,7 +25,7 @@ _Coming in milestone 7._
 | Hospital | Web dashboard | Self-register with licence upload and map coordinates; once approved, add/edit/deactivate its doctors, add pharmacies and see its doctors' bookings by date; file complaints to the admin |
 | Doctor | Web dashboard | Create consulting sessions (date, time, fee, capacity); run today's live queue: **Call next**, mark consultation complete or no-show (updates every 5 s); write structured prescriptions (diagnosis + medicine lines), which completes the consultation; file complaints |
 | Pharmacy | Web dashboard | Inbox of prescriptions forwarded by patients: accept with a price or reject, mark paid at the counter, mark collected; file complaints |
-| Patient | REST API (Flutter app in milestone 6) | Register, log in with JWT, browse specialisations, doctors and approved hospitals sorted by distance; see a doctor's sessions and seats left; book (atomic, sequential token numbers), cancel, pay (simulated) and follow the live queue ("token 5 · now serving 2 · ~30 min"); read prescriptions, forward one to a pharmacy at the same hospital, follow and pay the request (simulated); file complaints and read replies; **AI suggestion**: describe symptoms, get the kind of doctor to see and ranked doctors nearby |
+| Patient | Android app ([`mobile/`](mobile/README.md), Flutter) on the REST API | Register, log in with JWT, browse specialisations, doctors and approved hospitals sorted by distance; see a doctor's sessions and seats left; book (atomic, sequential token numbers), cancel, pay (simulated) and follow the live queue ("token 5 · now serving 2 · ~30 min"); read prescriptions, forward one to a pharmacy at the same hospital, follow and pay the request (simulated); file complaints and read replies; **AI suggestion**: describe symptoms, get the kind of doctor to see and ranked doctors nearby |
 
 Pending or rejected hospitals see a status page instead of their dashboard, and nothing of theirs is visible to
 patients.
@@ -58,10 +58,10 @@ report's BERT claim.
 | Database | PostgreSQL 16 |
 | Local runtime | Docker Compose |
 | Web UI | Django templates, Bootstrap 5, htmx, Chart.js (vendored) |
+| Mobile | Flutter 3.50 (Android), Riverpod, go_router, Dio, flutter_secure_storage |
 | ML | scikit-learn (TF-IDF + logistic regression), trained in [`ml/`](ml/README.md) |
 | Quality | pytest, ruff, pre-commit, GitHub Actions |
 
-_The Flutter app row arrives in milestone 6._
 
 ## Quickstart
 
@@ -86,6 +86,9 @@ The demo creates sessions for today (08:00–15:00 and 15:00–22:00 IST), tomor
 some of today's seats already booked, plus past consultations with prescriptions, pharmacy requests
 in every state and a few complaints. Reseed with `--flush` on another day to move them to the new dates.
 
+For the patient app, see [`mobile/README.md`](mobile/README.md) (`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`
+on the Android emulator).
+
 Then open <http://localhost:8000/> for the dashboards and <http://localhost:8000/api/docs/> for the interactive API
 documentation. No `.env` file is needed; copy `.env.example` to `.env` if you want to override the defaults.
 
@@ -102,7 +105,7 @@ reserved `.test` domain. Every account's password is `demo-pass-123`.
 | Hospital | `rejected-hospital@smartcare.test` | Rejected, with a reason |
 | Doctor | `doctor@smartcare.test` | General Physician at Riverside. **Today** shows a live queue: now serving 2 of 6 (try **Write prescription**) |
 | Pharmacy | `pharmacy@smartcare.test` | Riverside's pharmacy. One new request in the inbox |
-| Patient | `patient@smartcare.test` | Use with the API (`POST /api/auth/token/`). Holds token 5 in `doctor@`'s queue today; has 4 past prescriptions (one priced by the pharmacy, waiting to be paid; one not sent yet) |
+| Patient | `patient@smartcare.test` | Log in on the Android app (or the API). Holds token 5 in `doctor@`'s queue today; has 4 past prescriptions (one priced by the pharmacy, waiting to be paid; one not sent yet) |
 
 ## What I improved since uni
 
@@ -115,13 +118,14 @@ _Chapter 2 (`v2.0-azure`)._
 ## Testing and CI
 
 ```bash
+cd mobile && flutter analyze && flutter test   # patient app (unit + widget tests)
 docker compose run --rm web pytest            # tests (against the real Postgres container)
 docker compose run --rm web pytest --cov      # with coverage
 docker compose run --rm web sh -c "ruff check . && ruff format --check ."
 ```
 
-Every pull request runs lint, format check, tests with coverage (gate: 80% on business-logic modules) and a Docker
-build in GitHub Actions.
+Every pull request runs lint, format check, tests with coverage (gate: 80% on business-logic modules), a Docker
+build, and the Flutter format/analyze/test job in GitHub Actions.
 
 ## Architecture decisions
 

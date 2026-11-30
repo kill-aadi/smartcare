@@ -5,7 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- A demo-queue test failed every night between 22:00 and midnight IST.
+
 ### Added
+- Flutter patient app (`mobile/`, Android): login/registration, symptom check with AI suggestions and the
+  disclaimer, hospitals nearby with directions, sessions and booking with simulated payment, My Bookings with a
+  live token queue, prescriptions with pharmacy forwarding and payment, complaints.
+- Authenticated API client with single-flight token refresh; tokens in secure storage.
+- End-to-end integration test on the emulator against the real backend, with screenshots.
+- CI `mobile` job (format, analyze, test); ADR 0010 (map deep links now, Azure Maps later).
 - `ml/` project: pinned, checksum-verified Apache-2.0 symptom dataset, disease → specialisation mapping, training
   script, notebook and model card (held-out accuracy 0.9434, macro-F1 0.9562, with limitations).
 - AI suggestion: `POST /api/ai/suggest/` returns top-3 specialisations, a confidence flag with the GP fallback
