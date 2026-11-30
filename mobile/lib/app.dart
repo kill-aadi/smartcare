@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/auth_session.dart';
 import 'features/auth/login_screen.dart';
+import 'features/complaints/complaints_screen.dart';
+import 'features/prescriptions/prescription_detail_screen.dart';
+import 'features/prescriptions/prescription_list_screen.dart';
 import 'features/bookings/my_bookings_screen.dart';
 import 'features/doctors/doctor_sessions_screen.dart';
 import 'features/hospitals/hospital_detail_screen.dart';
@@ -11,7 +14,6 @@ import 'features/hospitals/hospital_list_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/symptoms/symptom_check_screen.dart';
-import 'widgets/coming_soon.dart';
 
 const _publicPaths = {'/login', '/register'};
 
@@ -43,9 +45,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/bookings', builder: (_, _) => const MyBookingsScreen()),
-      GoRoute(path: '/prescriptions', builder: (_, _) => const ComingSoon('Prescriptions')),
-      GoRoute(path: '/prescriptions/:id', builder: (_, _) => const ComingSoon('Prescription')),
-      GoRoute(path: '/complaints', builder: (_, _) => const ComingSoon('Complaints')),
+      GoRoute(path: '/prescriptions', builder: (_, _) => const PrescriptionListScreen()),
+      GoRoute(
+        path: '/prescriptions/:id',
+        builder: (_, state) =>
+            PrescriptionDetailScreen(prescriptionId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(path: '/complaints', builder: (_, _) => const ComplaintsScreen()),
     ],
   );
   ref.onDispose(router.dispose);
