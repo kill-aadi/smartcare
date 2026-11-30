@@ -76,5 +76,18 @@ urlpatterns = [
     ),
     path("doctor/", views.DoctorHomeView.as_view(), name="doctor-home"),
     path("doctor/", include("bookings.urls")),
-    path("pharmacy/", views.PharmacyHomeView.as_view(), name="pharmacy-home"),
+    path("pharmacy/", pharmacy_views.PharmacyInboxView.as_view(), name="pharmacy-home"),
+    path(
+        "pharmacy/requests/<int:pk>/",
+        pharmacy_views.PharmacyRequestDetailView.as_view(),
+        name="pharmacy-request",
+    ),
+    *[
+        path(
+            f"pharmacy/requests/<int:pk>/{action}/",
+            pharmacy_views.PharmacyRequestActionView.as_view(action=action),
+            name=f"pharmacy-request-{action}",
+        )
+        for action in ("accept", "reject", "paid", "collected")
+    ],
 ]

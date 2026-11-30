@@ -75,11 +75,6 @@ class DoctorHomeView(RoleRequiredMixin, TemplateView):
     template_name = "dashboards/doctor/home.html"
 
 
-class PharmacyHomeView(RoleRequiredMixin, TemplateView):
-    allowed_roles = (Role.PHARMACY,)
-    template_name = "dashboards/pharmacy/home.html"
-
-
 # ---- Admin: hospital approvals and users -------------------------------------------------------
 
 

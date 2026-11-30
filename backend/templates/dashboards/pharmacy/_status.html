@@ -1,0 +1,5 @@
+{% if req.status == "pending" %}<span class="badge text-bg-warning">New</span>
+{% elif req.status == "accepted" %}<span class="badge text-bg-info">Awaiting payment</span>
+{% elif req.status == "paid" and not req.collected_at %}<span class="badge text-bg-primary">Paid · to hand over</span>
+{% elif req.status == "paid" %}<span class="badge text-bg-success">Collected</span>
+{% else %}<span class="badge text-bg-secondary">Rejected</span>{% endif %}
