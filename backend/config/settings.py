@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "payments",
     "prescriptions",
     "complaints",
+    "ai_suggest",
     "dashboards",
 ]
 
@@ -132,3 +133,12 @@ SPECTACULAR_SETTINGS = {
         "PharmacyRequestStatusEnum": "pharmacy.models.RequestStatus",
     },
 }
+
+# ---- AI doctor suggestion (milestone 5) --------------------------------------------------------
+AI_MODEL_PATH = Path(
+    env(
+        "AI_MODEL_PATH",
+        default=str(BASE_DIR / "ai_suggest" / "model" / "specialization_clf.joblib"),
+    )
+)
+AI_WARM_ON_STARTUP = env.bool("AI_WARM_ON_STARTUP", default=True)
