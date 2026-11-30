@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smartcare_patient/core/location.dart';
 import 'package:smartcare_patient/features/symptoms/ai_repository.dart';
 import 'package:smartcare_patient/features/symptoms/symptom_check_screen.dart';
 import 'package:smartcare_patient/models/suggestion.dart';
@@ -50,7 +51,10 @@ Future<FakeAiRepository> pump(WidgetTester tester, SuggestionResponse answer) as
   final repository = FakeAiRepository(answer);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [aiRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        aiRepositoryProvider.overrideWithValue(repository),
+        locationProvider.overrideWithValue(() async => null), // no GPS in tests
+      ],
       child: const MaterialApp(home: SymptomCheckScreen()),
     ),
   );

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_error.dart';
+import '../../core/location.dart';
 import '../../models/suggestion.dart';
 import '../../widgets/error_text.dart';
 import 'ai_repository.dart';
@@ -42,7 +43,10 @@ class _SymptomCheckScreenState extends ConsumerState<SymptomCheckScreen> {
       _error = null;
     });
     try {
-      final result = await ref.read(aiRepositoryProvider).suggest(_text.text.trim());
+      final here = await ref.read(locationProvider)();
+      final result = await ref
+          .read(aiRepositoryProvider)
+          .suggest(_text.text.trim(), lat: here?.lat, lng: here?.lng);
       if (mounted) setState(() => _result = result);
     } on ApiError catch (error) {
       if (mounted) setState(() => _error = error.message);
