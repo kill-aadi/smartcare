@@ -12,6 +12,7 @@ from bookings.models import Booking, ConsultingSession
 from doctors.models import Doctor, Specialization
 from hospitals.models import ApprovalStatus, Hospital
 from pharmacy.models import Pharmacy
+from prescriptions.models import Prescription, PrescriptionItem
 
 TEST_PASSWORD = "x-pass-123"
 
@@ -102,6 +103,32 @@ class BookingFactory(factory.django.DjangoModelFactory):
     session = factory.SubFactory(SessionFactory)
     patient = factory.LazyFunction(lambda: PatientFactory())
     token_no = factory.Sequence(lambda n: n + 1)
+
+
+class PrescriptionFactory(factory.django.DjangoModelFactory):
+    """A prescription with one medicine on a completed booking (bypassing write_prescription)."""
+
+    class Meta:
+        model = Prescription
+        skip_postgeneration_save = True
+
+    booking = factory.SubFactory(BookingFactory, status="completed")
+    symptoms = "Fever and body ache"
+    diagnosis = "Viral fever"
+    item = factory.RelatedFactory(
+        "core.factories.PrescriptionItemFactory", factory_related_name="prescription"
+    )
+
+
+class PrescriptionItemFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = PrescriptionItem
+
+    prescription = factory.SubFactory(PrescriptionFactory, item=None)
+    medicine = "Paracetamol 500 mg"
+    dosage = "1 tablet"
+    frequency = "3 times a day"
+    duration = "5 days"
 
 
 class PatientProfileFactory(factory.django.DjangoModelFactory):

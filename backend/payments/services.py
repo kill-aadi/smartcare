@@ -6,6 +6,7 @@ from accounts.models import User
 from bookings.models import Booking, BookingStatus, PaymentStatus
 from core.exceptions import AlreadyPaid, InvalidTransition, NotAllowed
 from payments.models import Payment
+from pharmacy.models import PharmacyRequest, RequestStatus
 
 
 @transaction.atomic
@@ -26,3 +27,22 @@ def pay_booking(patient: User, booking: Booking) -> Payment:
     booking.payment_status = PaymentStatus.PAID
     booking.save(update_fields=["payment_status"])
     return payment
+
+
+@transaction.atomic
+def pay_pharmacy_request(patient: User, req: PharmacyRequest) -> Payment:
+    """Simulate paying the price a pharmacy quoted. Locked like ``pay_booking``."""
+    from pharmacy.services import settle_pharmacy_request  # pharmacy.services imports Payment
+
+    req = (
+        PharmacyRequest.objects.select_for_update()
+        .select_related("prescription__booking")
+        .get(pk=req.pk)
+    )
+    if req.prescription.booking.patient_id != patient.pk:
+        raise NotAllowed("This isn't your pharmacy request.")
+    if req.status == RequestStatus.PAID:
+        raise AlreadyPaid("This pharmacy bill is already paid.")
+    if req.status != RequestStatus.ACCEPTED:
+        raise InvalidTransition("The pharmacy hasn't priced this request yet.")
+    return settle_pharmacy_request(req, provider="simulated")

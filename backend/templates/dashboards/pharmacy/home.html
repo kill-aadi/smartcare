@@ -1,6 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Requests{% endblock %}
+{% block nav %}{% include "dashboards/pharmacy/_nav.html" %}{% endblock %}
 {% block content %}
-<h1 class="h3">{% if hospital %}{{ hospital.name }}{% else %}Welcome{% endif %}</h1>
-<p class="text-secondary">The pharmacy dashboard fills in over the next milestones.</p>
+<h1 class="h3">{{ request.user.pharmacy.name }} · prescription requests</h1>
+<table class="table bg-white shadow-sm align-middle">
+  <thead><tr><th>Received</th><th>Patient</th><th>Prescribed by</th><th>Status</th><th class="text-end">Price</th><th></th></tr></thead>
+  <tbody>
+  {% for req in requests %}
+    <tr>
+      <td>{{ req.created_at|date:"j M, H:i" }}</td>
+      <td>{{ req.prescription.booking.patient.patient_profile.name }}</td>
+      <td>{{ req.prescription.booking.session.doctor.name }}</td>
+      <td>{% include "dashboards/pharmacy/_status.html" %}</td>
+      <td class="text-end">{% if req.amount %}₹{{ req.amount }}{% else %}—{% endif %}</td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'dashboards:pharmacy-request' req.pk %}">Open</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-secondary">No prescriptions have been sent to you yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endblock %}

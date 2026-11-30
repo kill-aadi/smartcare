@@ -14,6 +14,13 @@ class Payment(models.Model):
     booking = models.ForeignKey(
         "bookings.Booking", null=True, blank=True, on_delete=models.CASCADE, related_name="payments"
     )
+    pharmacy_request = models.ForeignKey(
+        "pharmacy.PharmacyRequest",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="payments",
+    )
     payer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payments"
     )
@@ -24,6 +31,16 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # A payment is for exactly one thing: a booking's fee or a pharmacy bill.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(booking__isnull=False, pharmacy_request__isnull=True)
+                    | models.Q(booking__isnull=True, pharmacy_request__isnull=False)
+                ),
+                name="payment_has_exactly_one_target",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.reference} · ₹{self.amount}"

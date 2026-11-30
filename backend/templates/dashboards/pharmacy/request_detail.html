@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Request {{ req.pk }}{% endblock %}
+{% block nav %}{% include "dashboards/pharmacy/_nav.html" %}{% endblock %}
+{% block content %}
+{% with prescription=req.prescription booking=req.prescription.booking %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Request from {{ booking.patient.patient_profile.name }}</h1>
+  {% include "dashboards/pharmacy/_status.html" %}
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header">Prescription · {{ booking.session.doctor.name }} · {{ booking.session.date|date:"j M Y" }}</div>
+      <div class="card-body">
+        <p class="mb-1"><strong>Diagnosis:</strong> {{ prescription.diagnosis }}</p>
+        {% if prescription.notes %}<p class="mb-3 text-secondary">{{ prescription.notes }}</p>{% endif %}
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Medicine</th><th>Dosage</th><th>How often</th><th>For how long</th></tr></thead>
+          <tbody>
+          {% for item in prescription.items.all %}
+            <tr><td>{{ item.medicine }}</td><td>{{ item.dosage }}</td><td>{{ item.frequency }}</td><td>{{ item.duration }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card card-body shadow-sm">
+      {% if req.status == "pending" %}
+        <form method="post" action="{% url 'dashboards:pharmacy-request-accept' req.pk %}" class="mb-3">{% csrf_token %}
+          {% with field=accept_form.amount %}{% include "includes/field.html" %}{% endwith %}
+          <button class="btn btn-success">Accept at this price</button>
+        </form>
+        <form method="post" action="{% url 'dashboards:pharmacy-request-reject' req.pk %}">{% csrf_token %}
+          <button class="btn btn-outline-danger">Can't fill it — reject</button>
+        </form>
+      {% elif req.status == "accepted" %}
+        <p>Quoted <strong>₹{{ req.amount }}</strong>. The patient can pay in the app (simulated) or at your counter.</p>
+        <form method="post" action="{% url 'dashboards:pharmacy-request-paid' req.pk %}">{% csrf_token %}
+          <button class="btn btn-primary">Paid at the counter</button>
+        </form>
+      {% elif req.status == "paid" and not req.collected_at %}
+        <p>Paid <strong>₹{{ req.amount }}</strong> on {{ req.paid_at|date:"j M, H:i" }}.</p>
+        <form method="post" action="{% url 'dashboards:pharmacy-request-collected' req.pk %}">{% csrf_token %}
+          <button class="btn btn-success">Medicines collected</button>
+        </form>
+      {% elif req.status == "paid" %}
+        <p class="mb-0">Paid ₹{{ req.amount }} and collected on {{ req.collected_at|date:"j M, H:i" }}.</p>
+      {% else %}
+        <p class="mb-0">You rejected this request. The patient can send it to another pharmacy.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}
