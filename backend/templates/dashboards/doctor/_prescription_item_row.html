@@ -9,7 +9,7 @@
 </div>
 {% if next_n %}
 <input type="hidden" name="{{ prefix }}-TOTAL_FORMS" value="{{ next_n }}" id="id_{{ prefix }}-TOTAL_FORMS" hx-swap-oob="true">
-<button type="button" id="add-item" class="btn btn-sm btn-outline-primary" hx-swap-oob="true"
+<button type="button" id="add-item" class="btn btn-sm btn-outline-primary" hx-sync="this:drop" hx-swap-oob="true"
         hx-get="{% url 'dashboards:doctor-prescribe-item-row' booking_pk %}?n={{ next_n }}"
         hx-target="#items" hx-swap="beforeend">+ Add medicine</button>
 {% endif %}
