@@ -6,6 +6,7 @@ import 'core/auth_session.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/symptoms/symptom_check_screen.dart';
 import 'widgets/coming_soon.dart';
 
 const _publicPaths = {'/login', '/register'};
@@ -23,7 +24,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
-      GoRoute(path: '/symptoms', builder: (_, _) => const ComingSoon('Symptom check')),
+      GoRoute(path: '/symptoms', builder: (_, _) => const SymptomCheckScreen()),
       GoRoute(path: '/hospitals', builder: (_, _) => const ComingSoon('Find hospitals')),
       GoRoute(path: '/hospitals/:id', builder: (_, _) => const ComingSoon('Hospital')),
       GoRoute(path: '/doctors/:id/sessions', builder: (_, _) => const ComingSoon('Sessions')),
