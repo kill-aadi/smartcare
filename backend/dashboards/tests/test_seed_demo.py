@@ -150,7 +150,9 @@ def test_demo_patient_is_waiting_in_the_demo_doctors_queue(db):
     seed()
 
     booking = _demo_booking()
-    status = queue_status(booking)
+    # As seen during the session: seeded after 22:00 IST the live session has already ended,
+    # and an ended session correctly reports "done" (M3 review fix).
+    status = queue_status(booking, now=booking.session.starts_at())
     assert booking.session.doctor.user.email == "doctor@smartcare.test"
     assert booking.session.bookings.count() == 6
     assert (status.token_no, status.current_token, status.state) == (5, 2, "waiting")
