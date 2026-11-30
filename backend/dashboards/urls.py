@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from bookings import views as booking_views
+from complaints import views as complaint_views
 from dashboards import views
 from doctors import views as doctor_views
 from hospitals.models import ApprovalStatus
@@ -38,6 +39,17 @@ urlpatterns = [
         name="admin-hospital-licence",
     ),
     path("admin/users/", views.AdminUserListView.as_view(), name="admin-users"),
+    path(
+        "admin/complaints/",
+        complaint_views.AdminComplaintListView.as_view(),
+        name="admin-complaints",
+    ),
+    path(
+        "admin/complaints/<int:pk>/reply/",
+        complaint_views.AdminReplyView.as_view(),
+        name="admin-complaint-reply",
+    ),
+    path("complaints/", complaint_views.StaffComplaintsView.as_view(), name="complaints"),
     path("hospital/", views.HospitalHomeView.as_view(), name="hospital-home"),
     path(
         "hospital/doctors/",

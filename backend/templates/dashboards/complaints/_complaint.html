@@ -1,0 +1,20 @@
+<div class="card shadow-sm mb-3">
+  <div class="card-header d-flex justify-content-between small">
+    <span>{% if show_sender %}{{ complaint.sender.email }} · <span class="text-capitalize">{{ complaint.get_role_display }}</span> · {% endif %}{{ complaint.created_at|date:"j M Y, H:i" }}</span>
+    {% if complaint.replied_at %}<span class="badge text-bg-success">Replied</span>{% else %}<span class="badge text-bg-warning">Waiting for a reply</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <p class="mb-2" style="white-space: pre-line">{{ complaint.message }}</p>
+    {% if complaint.replied_at %}
+      <div class="border-start border-3 border-success ps-3">
+        <p class="small text-secondary mb-1">Admin replied {{ complaint.replied_at|date:"j M, H:i" }}</p>
+        <p class="mb-0" style="white-space: pre-line">{{ complaint.reply }}</p>
+      </div>
+    {% elif reply_form %}
+      <form method="post" action="{% url 'dashboards:admin-complaint-reply' complaint.pk %}">{% csrf_token %}
+        {% with field=reply_form.reply %}{% include "includes/field.html" %}{% endwith %}
+        <button class="btn btn-sm btn-primary">Send reply</button>
+      </form>
+    {% endif %}
+  </div>
+</div>

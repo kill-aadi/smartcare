@@ -3,6 +3,7 @@
 from django.urls import include, path
 
 from bookings import api as bookings_api
+from complaints import api as complaints_api
 from doctors import api as doctors_api
 from hospitals import api as hospitals_api
 from pharmacy import api as pharmacy_api
@@ -26,4 +27,5 @@ urlpatterns = [
     path("pharmacy-requests/", pharmacy_api.PharmacyRequestListCreateView.as_view()),
     path("pharmacy-requests/<int:pk>/", pharmacy_api.PharmacyRequestDetailView.as_view()),
     path("pharmacy-requests/<int:pk>/pay/", pharmacy_api.PharmacyRequestPayView.as_view()),
+    path("complaints/", complaints_api.ComplaintListCreateView.as_view()),
 ]

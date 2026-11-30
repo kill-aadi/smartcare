@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Complaints{% endblock %}
+{% block nav %}{% include nav_template %}{% endblock %}
+{% block content %}
+<h1 class="h3">Complaints</h1>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <form method="post" class="card card-body shadow-sm">{% csrf_token %}
+      <p class="text-secondary small">Something wrong with SmartCare or another user? Tell the admin.</p>
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+      <div><button class="btn btn-primary">Send</button></div>
+    </form>
+  </div>
+  <div class="col-lg-7">
+    {% for complaint in complaints %}
+      {% include "dashboards/complaints/_complaint.html" %}
+    {% empty %}
+      <p class="text-secondary">You haven't sent any complaints.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
