@@ -13,6 +13,7 @@ class QueuePoller {
   final Duration interval;
   Timer? _timer;
   AppLifecycleListener? _lifecycle;
+  bool _running = false;
 
   void start() {
     _lifecycle = AppLifecycleListener(onResume: _resume, onPause: _pause, onHide: _pause);
@@ -21,8 +22,20 @@ class QueuePoller {
 
   void _resume() {
     _timer?.cancel();
-    onTick();
-    _timer = Timer.periodic(interval, (_) => onTick());
+    _tick();
+    _timer = Timer.periodic(interval, (_) => _tick());
+  }
+
+  /// Skips a tick while the previous request is still running, so an old answer can't arrive
+  /// after a newer one.
+  Future<void> _tick() async {
+    if (_running) return;
+    _running = true;
+    try {
+      await onTick();
+    } finally {
+      _running = false;
+    }
   }
 
   void _pause() {

@@ -60,7 +60,17 @@ class _QueueCardState extends ConsumerState<QueueCard> {
       ),
       child: status == null
           ? Text(_error ?? 'Checking the queue…')
-          : Text(queueLine(status), style: theme.textTheme.titleMedium),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(queueLine(status), style: theme.textTheme.titleMedium),
+                if (_error != null)
+                  Text(
+                    "Couldn't update — this may be out of date. $_error",
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
+            ),
     );
   }
 }

@@ -19,6 +19,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
   List<Booking>? _bookings;
   String? _error;
   int _generation = 0; // bumped on refresh so the queue cards restart
+  final _busy = <int>{}; // bookings with a Pay/Cancel request in flight
 
   @override
   void initState() {
@@ -41,15 +42,43 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     }
   }
 
-  Future<void> _act(Future<void> Function(BookingRepository) action) async {
+  Future<void> _act(int bookingId, Future<void> Function(BookingRepository) action) async {
+    if (_busy.contains(bookingId)) return;
+    setState(() => _busy.add(bookingId));
     try {
       await action(ref.read(bookingRepositoryProvider));
-      await _load();
+      if (mounted) await _load();
     } on ApiError catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
       }
+    } finally {
+      if (mounted) setState(() => _busy.remove(bookingId));
     }
+  }
+
+  Future<void> _confirmCancel(Booking booking) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel this booking?'),
+        content: Text(
+          'Token ${booking.tokenNo} with ${booking.doctorName}, ${booking.when}. '
+          "Your token won't be given back if you book again.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep booking'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Cancel booking'),
+          ),
+        ],
+      ),
+    );
+    if (sure == true) await _act(booking.id, (repo) => repo.cancel(booking.id));
   }
 
   @override
@@ -70,8 +99,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     _BookingCard(
                       key: ValueKey('${booking.id}-$_generation'),
                       booking: booking,
-                      onPay: () => _act((repo) => repo.pay(booking.id)),
-                      onCancel: () => _act((repo) => repo.cancel(booking.id)),
+                      busy: _busy.contains(booking.id),
+                      onPay: () => _act(booking.id, (repo) => repo.pay(booking.id)),
+                      onCancel: () => _confirmCancel(booking),
                     ),
                 ],
               ),
@@ -83,12 +113,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
 class _BookingCard extends StatelessWidget {
   const _BookingCard({
     required this.booking,
+    required this.busy,
     required this.onPay,
     required this.onCancel,
     super.key,
   });
 
   final Booking booking;
+  final bool busy; // a Pay/Cancel request is running: buttons off
   final VoidCallback onPay;
   final VoidCallback onCancel;
 
@@ -116,13 +148,13 @@ class _BookingCard extends StatelessWidget {
             if (active) ...[
               const SizedBox(height: 8),
               if (!booking.isPaid) ...[
-                FilledButton(onPressed: onPay, child: Text('Pay ₹${booking.fee}')),
+                FilledButton(onPressed: busy ? null : onPay, child: Text('Pay ₹${booking.fee}')),
                 Text(simulatedPaymentCopy, style: theme.textTheme.bodySmall),
               ] else
                 const Text('Paid (simulated)'),
               Row(
                 children: [
-                  TextButton(onPressed: onCancel, child: const Text('Cancel')),
+                  TextButton(onPressed: busy ? null : onCancel, child: const Text('Cancel')),
                   TextButton(
                     onPressed: () =>
                         openDirections(booking.hospitalLatitude, booking.hospitalLongitude),
