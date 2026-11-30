@@ -7,6 +7,7 @@ import 'package:smartcare_patient/core/api_error.dart';
 import 'package:smartcare_patient/features/bookings/book_sheet.dart';
 import 'package:smartcare_patient/features/bookings/booking_repository.dart';
 import 'package:smartcare_patient/models/booking.dart';
+import 'package:smartcare_patient/models/queue_status.dart';
 import 'package:smartcare_patient/models/session.dart';
 
 const simulatedCopy = 'Simulated payment — no real money is charged.';
@@ -70,6 +71,9 @@ class FakeBookingRepository implements BookingRepository {
 
   @override
   Future<Booking> cancel(int bookingId) async => booked();
+
+  @override
+  Future<QueueStatus> queue(int bookingId) => throw UnimplementedError();
 }
 
 Future<FakeBookingRepository> pump(WidgetTester tester, FakeBookingRepository repository) async {

@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/api_error.dart';
 import '../../models/booking.dart';
+import '../../models/queue_status.dart';
 
 abstract class BookingRepository {
   Future<Booking> book(int sessionId, String description);
   Future<Payment> pay(int bookingId);
   Future<List<Booking>> mine();
   Future<Booking> cancel(int bookingId);
+  Future<QueueStatus> queue(int bookingId);
 }
 
 class ApiBookingRepository implements BookingRepository {
@@ -53,6 +55,12 @@ class ApiBookingRepository implements BookingRepository {
   Future<Booking> cancel(int bookingId) => _call(
     () => _dio.post<dynamic>('/api/bookings/$bookingId/cancel/'),
     (data) => Booking.fromJson(data as Map<String, dynamic>),
+  );
+
+  @override
+  Future<QueueStatus> queue(int bookingId) => _call(
+    () => _dio.get<dynamic>('/api/bookings/$bookingId/queue/'),
+    (data) => QueueStatus.fromJson(data as Map<String, dynamic>),
   );
 }
 
