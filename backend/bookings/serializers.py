@@ -67,7 +67,6 @@ class BookingSerializer(serializers.ModelSerializer):
         ]
 
     def get_has_prescription(self, booking) -> bool:
-        # The 1:1 Prescription arrives in milestone 4; until then nothing has one.
         return hasattr(booking, "prescription")
 
 

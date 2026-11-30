@@ -5,6 +5,8 @@ from django.urls import include, path
 from bookings import api as bookings_api
 from doctors import api as doctors_api
 from hospitals import api as hospitals_api
+from pharmacy import api as pharmacy_api
+from prescriptions import api as prescriptions_api
 
 urlpatterns = [
     path("", include("accounts.urls")),
@@ -19,4 +21,9 @@ urlpatterns = [
     path("bookings/<int:pk>/cancel/", bookings_api.BookingCancelView.as_view()),
     path("bookings/<int:pk>/pay/", bookings_api.BookingPayView.as_view()),
     path("bookings/<int:pk>/queue/", bookings_api.BookingQueueView.as_view()),
+    path("prescriptions/", prescriptions_api.PrescriptionListView.as_view()),
+    path("prescriptions/<int:pk>/", prescriptions_api.PrescriptionDetailView.as_view()),
+    path("pharmacy-requests/", pharmacy_api.PharmacyRequestListCreateView.as_view()),
+    path("pharmacy-requests/<int:pk>/", pharmacy_api.PharmacyRequestDetailView.as_view()),
+    path("pharmacy-requests/<int:pk>/pay/", pharmacy_api.PharmacyRequestPayView.as_view()),
 ]

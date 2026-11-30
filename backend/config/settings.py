@@ -126,4 +126,8 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "REST API used by the SmartCare patient app.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "BookingStatusEnum": "bookings.models.BookingStatus",
+        "PharmacyRequestStatusEnum": "pharmacy.models.RequestStatus",
+    },
 }
