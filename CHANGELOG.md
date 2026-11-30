@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Prescriptions: doctors write symptoms, diagnosis, notes and medicine lines (HTMX "Add medicine"); saving
+  completes the booking in the same transaction; one prescription per booking.
+- Pharmacy requests: patients forward a prescription to a pharmacy at the same hospital; the pharmacy accepts with
+  a price or rejects, marks paid at the counter and collected; one open request per prescription.
+- Simulated pharmacy payments; `Payment` covers a booking or a pharmacy request (exactly one, enforced in the DB).
+- Pharmacy dashboard inbox scoped to the pharmacy's own requests.
+- Patient API for prescriptions, pharmacy requests (forward, list, detail, pay) and complaints.
+- Complaints from every role; admin replies once and the sender is emailed (console backend).
+- Admin overview: system counts and a 14-day bookings-per-day chart (Chart.js 4.6.1, vendored).
+- `seed_demo` adds past consultations with prescriptions, pharmacy requests in every state and complaints.
 - Consulting sessions: doctors add sessions (no overlaps, never in the past) on the dashboard.
 - Booking with atomic, sequential token numbers per session (`select_for_update`); capacity, one active booking
   per patient per session, tokens never reused after a cancellation. Concurrency test with 10 threads.
