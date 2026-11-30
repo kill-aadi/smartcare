@@ -59,7 +59,7 @@ class _OwnBookingMixin:
 
     def get_queryset(self):
         return Booking.objects.filter(patient=self.request.user).select_related(
-            "session__doctor__specialization", "session__doctor__hospital"
+            "session__doctor__specialization", "session__doctor__hospital", "prescription"
         )
 
     def own_booking(self) -> Booking:
