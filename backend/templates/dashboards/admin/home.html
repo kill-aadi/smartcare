@@ -1,11 +1,55 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Admin{% endblock %}
 {% block nav %}{% include "dashboards/admin/_nav.html" %}{% endblock %}
 {% block content %}
 <h1 class="h3 mb-3">Admin overview</h1>
-<div class="card card-body shadow-sm" style="max-width: 22rem">
-  <div class="text-secondary">Hospitals awaiting approval</div>
-  <div class="display-6">{{ pending_count }}</div>
-  <a href="{% url 'dashboards:admin-hospitals' %}?status=pending">Review them</a>
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Hospitals awaiting approval</div>
+    <div class="display-6">{{ stats.hospitals_pending }}</div>
+    {% if stats.hospitals_pending %}<a href="{% url 'dashboards:admin-hospitals' %}?status=pending">Review them</a>{% endif %}
+  </div></div>
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Approved hospitals</div>
+    <div class="display-6">{{ stats.hospitals_approved }}</div>
+  </div></div>
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Doctors</div>
+    <div class="display-6">{{ stats.doctors }}</div>
+  </div></div>
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Pharmacies</div>
+    <div class="display-6">{{ stats.pharmacies }}</div>
+  </div></div>
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Patients</div>
+    <div class="display-6">{{ stats.patients }}</div>
+  </div></div>
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Bookings today</div>
+    <div class="display-6">{{ stats.bookings_today }}</div>
+  </div></div>
+  <div class="col"><div class="card card-body shadow-sm h-100">
+    <div class="text-secondary small">Open complaints</div>
+    <div class="display-6">{{ stats.open_complaints }}</div>
+    {% if stats.open_complaints %}<a href="{% url 'dashboards:admin-complaints' %}">Answer them</a>{% endif %}
+  </div></div>
 </div>
+<div class="card card-body shadow-sm">
+  <h2 class="h6">Bookings per day · last 14 days <span class="text-secondary fw-normal">(cancelled not counted)</span></h2>
+  <canvas id="bookings-chart" height="90" role="img" aria-label="Bar chart of bookings per day for the last 14 days"></canvas>
+</div>
+{{ chart|json_script:"bookings-per-day" }}
+<script src="{% static 'vendor/chart-4.6.1.umd.min.js' %}"></script>
+<script>
+  (function () {
+    const data = JSON.parse(document.getElementById("bookings-per-day").textContent);
+    new Chart(document.getElementById("bookings-chart"), {
+      type: "bar",
+      data: { labels: data.labels, datasets: [{ label: "Bookings", data: data.counts, backgroundColor: "#0d6efd" }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+  })();
+</script>
 {% endblock %}
