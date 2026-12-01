@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1 has no hosted backend: the app talks to `docker compose` on the developer's computer over plain http.
+     Allow cleartext only to the emulator's alias for the host and to localhost; everything else stays
+     https-only, including in release builds. v2 points API_BASE_URL at the HTTPS Azure endpoint. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

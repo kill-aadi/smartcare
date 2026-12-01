@@ -32,9 +32,31 @@ Log in as `patient@smartcare.test` / `demo-pass-123`.
 - `10.0.2.2` is how the **Android emulator** reaches your computer.
 - On a **real phone** on the same Wi-Fi, use your computer's LAN IP instead, e.g.
   `--dart-define=API_BASE_URL=http://192.168.1.20:8000`.
-- Debug builds allow plain `http` (only in `android/app/src/debug/AndroidManifest.xml`); release builds are
-  https-only.
+- Debug builds allow plain `http` to any host (`android/app/src/debug/res/xml/network_security_config.xml`).
+  Release builds allow it only to `10.0.2.2` and `localhost`, because v1 has no hosted backend. Android enforces that
+  for its own networking; Dart's HTTP client (used by Dio) doesn't check per-host rules, so the real protection is
+  pointing `API_BASE_URL` at an HTTPS server, as v2 does.
 - Location is optional. Without it, lists are in name order.
+
+## Release APK
+
+Release builds are signed with a key that never enters git:
+
+1. Create a keystore outside the repo, e.g.
+   `keytool -genkeypair -keystore ~/smartcare-release.jks -storetype PKCS12 -alias smartcare -keyalg RSA -keysize 4096 -validity 10000`.
+2. Create `mobile/android/key.properties` (git-ignored; check with `git check-ignore -v android/key.properties`):
+
+   ```properties
+   storeFile=/Users/you/smartcare-release.jks
+   storePassword=…
+   keyPassword=…
+   keyAlias=smartcare
+   ```
+
+3. `flutter build apk --release --dart-define=API_BASE_URL=http://10.0.2.2:8000`
+
+Without `key.properties`, release builds fall back to the debug key, so `flutter run --release` still works on a
+fresh clone.
 
 ## Tests
 
