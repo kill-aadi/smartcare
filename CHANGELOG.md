@@ -5,10 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
-- A demo-queue test failed every night between 22:00 and midnight IST.
+## [1.0.0-fyp] - 2026-11-30
+
+The final-year project rebuilt: Django API and staff dashboards, Flutter patient app, PostgreSQL, Docker.
 
 ### Added
+- Release signing for the Android app from a local, git-ignored `key.properties`; a network security config limits
+  Android-stack cleartext http to the emulator host and localhost (Dart's HTTP client doesn't enforce it; v2 uses
+  HTTPS).
+- Architecture, data-model (ERD) and API docs, and a summary of the original FYP and what changed.
+- Final README: architecture diagram, what improved since uni, testing/CI results, walkthrough index.
 - Flutter patient app (`mobile/`, Android): login/registration, symptom check with AI suggestions and the
   disclaimer, hospitals nearby with directions, sessions and booking with simulated payment, My Bookings with a
   live token queue, prescriptions with pharmacy forwarding and payment, complaints.
@@ -54,3 +60,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Docker Compose dev environment (PostgreSQL 16 + Django) that runs without a `.env` file.
 - GitHub Actions CI: lint, format check, tests with coverage gate, Docker build.
 - ADRs 0001–0006 for the upfront decisions.
+
+### Fixed
+- A demo-queue test failed every night between 22:00 and midnight IST.
+- Mobile: bookings whose session had ended still offered Cancel and Pay (now checked in hospital time).
+- Mobile: a token refresh that failed on the network logged the patient out; Pay/Cancel could be double-tapped;
+  the queue card could show a stale position with no warning.
+- AI: a damaged model file stopped Django starting; the model card overstated two results.
+- Prescriptions could be written for a patient who hadn't been called; a double click could drop a medicine row.
+
+[Unreleased]: https://github.com/kill-aadi/smartcare/compare/v1.0-fyp...HEAD
+[1.0.0-fyp]: https://github.com/kill-aadi/smartcare/releases/tag/v1.0-fyp

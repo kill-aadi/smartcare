@@ -1,11 +1,18 @@
 # SmartCare
 
 A hospital management system connecting admins, hospitals, doctors, pharmacies and patients — my BSc Computer
-Science final-year project, rebuilt properly and then migrated to Azure.
+Science final-year project, rebuilt properly; chapter 2 will migrate it to Azure.
 
 [![CI](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml/badge.svg)](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml)
 
-> 🚧 **Rebuild in progress — milestone 6 of 7.** This README only describes what the code does today.
+> **`v1.0-fyp`:** the final-year project rebuilt and complete. Chapter 2 (`v2.0-azure`) is next. This README
+> only describes what the code does today.
+
+| Patient app: AI suggestion | Patient app: live queue | Doctor dashboard: today's queue |
+|---|---|---|
+| <img src="docs/screenshots/m06-symptom-check.png" width="230" alt="Symptom check with suggested specialisations"> | <img src="docs/screenshots/m06-my-bookings.png" width="230" alt="My bookings with the live token queue"> | <img src="docs/screenshots/m03-doctor-today-queue.png" width="330" alt="Doctor's Today page with Call next"> |
+
+More in [`docs/screenshots/`](docs/screenshots/).
 
 ## The story
 
@@ -15,7 +22,20 @@ with infrastructure as code (chapter 2, tag `v2.0-azure`).
 
 ## Architecture
 
-_Coming in milestone 7._
+```mermaid
+flowchart LR
+    phone["Patient app<br/>Flutter (Android)"] -- "REST + JWT" --> api["Django REST API"]
+    browser["Browser<br/>admin · hospital · doctor · pharmacy"] -- "HTML + htmx" --> dash["Django dashboards"]
+    api --> svc["Service layer<br/>bookings · queue · payments · prescriptions"]
+    dash --> svc
+    api --> ai["AI suggestion<br/>classifier + ranking"]
+    svc --> db[("PostgreSQL 16")]
+    ai --> model[["model file<br/>trained in ml/"]]
+```
+
+One Django container serves both the patient API and the staff dashboards; every business rule lives once in the
+service layer. Details: [architecture](docs/architecture.md) · [data model](docs/erd.md) · [API](docs/api.md) ·
+[the original FYP and what changed](docs/original-fyp.md).
 
 ## Features by role
 
@@ -90,7 +110,7 @@ For the patient app, see [`mobile/README.md`](mobile/README.md) (`flutter run --
 on the Android emulator).
 
 Then open <http://localhost:8000/> for the dashboards and <http://localhost:8000/api/docs/> for the interactive API
-documentation. No `.env` file is needed; copy `.env.example` to `.env` if you want to override the defaults.
+documentation. No `.env` file is needed (except on Linux, above); copy `.env.example` to `.env` to override the defaults.
 
 ### Demo logins
 
@@ -109,11 +129,28 @@ reserved `.test` domain. Every account's password is `demo-pass-123`.
 
 ## What I improved since uni
 
-_Coming in milestone 7._
+Honest about what changed, including the claims I dropped (full table in [docs/original-fyp.md](docs/original-fyp.md)):
+
+- **The AI claim is now real and measured.** The report said "BERT, 92%"; that model was never built. The rebuild
+  ships a TF-IDF + logistic-regression classifier with **94.3% accuracy on a held-out test set**, a model card that
+  says where it fails (short everyday sentences fall back to "consider a General Physician"), and a disclaimer
+  everywhere ([ADR 0009](docs/adr/0009-classifier-over-bert-claim.md)).
+- **Booking can't double-book.** Token numbers are assigned under a row lock; a 10-thread test proves no two
+  patients get the same token, and database constraints back the key rules.
+- **Tests and CI:** every pull request runs the backend tests, a Docker build and the app's tests; the ML tests and
+  an end-to-end run of the app on an emulator against the real backend run locally.
+- **Privacy:** only fictional, seeded demo data; licence proofs are admin-only; another patient's records return 404.
+- **PostgreSQL instead of MySQL** ([ADR 0001](docs/adr/0001-postgresql-over-mysql.md)).
+- **Dropped:** AWS (Azure in chapter 2), MFA/TOTP (out of scope), the Google Maps API (a keyless directions link
+  instead, [ADR 0010](docs/adr/0010-maps-deep-links-now-azure-maps-later.md)), and real payments (simulated and
+  labelled, [ADR 0008](docs/adr/0008-simulated-payments.md)).
 
 ## Azure
 
-_Chapter 2 (`v2.0-azure`)._
+_Chapter 2 (`v2.0-azure`), not started._ The plan: the same container image on Azure Container Apps with Azure
+Database for PostgreSQL, Key Vault and managed identity, all in Bicep, deployed to capture evidence and then
+destroyed so it never runs up a bill ([ADR 0003](docs/adr/0003-container-apps-over-app-service-aks.md),
+[ADR 0004](docs/adr/0004-bicep-over-terraform.md)).
 
 ## Testing and CI
 
@@ -124,12 +161,28 @@ docker compose run --rm web pytest --cov      # with coverage
 docker compose run --rm web sh -c "ruff check . && ruff format --check ."
 ```
 
-Every pull request runs lint, format check, tests with coverage (gate: 80% on business-logic modules), a Docker
-build, and the Flutter format/analyze/test job in GitHub Actions.
+Every pull request runs, in GitHub Actions:
+
+| Job | What | Last result on `main` |
+|---|---|---|
+| `backend` | ruff lint + format check, pytest against PostgreSQL with coverage (gate 80% on business-logic modules) | 391 passed, **99.59%** coverage |
+| `docker` | builds the backend image | ✓ |
+| `mobile` | `dart format`, `flutter analyze`, `flutter test` | 41 passed |
+
+The ML project has its own tests (`cd ml && uv run pytest`, 11 tests; they download the dataset, so they run
+locally). `mobile/integration_test/` drives the whole patient flow on an emulator against the real backend
+([how](mobile/README.md#tests)).
 
 ## Architecture decisions
 
 Key decisions are recorded as short ADRs in [`docs/adr/`](docs/adr/README.md).
+
+## Walkthroughs
+
+Each milestone has a walkthrough: what was built, one request followed through the code, the files that matter,
+and likely interview questions. Start with [01](docs/walkthroughs/01-foundation.md) or jump to
+[booking and the queue](docs/walkthroughs/03-booking-queue.md), [AI suggestion](docs/walkthroughs/05-ai-suggest.md)
+or [the mobile app](docs/walkthroughs/06-mobile.md), and [the release](docs/walkthroughs/07-docs-release.md).
 
 ## How this was built
 
