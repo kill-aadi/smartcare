@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: any http backend, e.g. a phone using your computer's LAN IP. Overrides the
+     main config (release allows http only to 10.0.2.2 and localhost). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
