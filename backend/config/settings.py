@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "complaints",
     "ai_suggest",
     "dashboards",
+    "simulation",
 ]
 
 MIDDLEWARE = [
