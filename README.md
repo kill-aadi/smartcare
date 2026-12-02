@@ -8,9 +8,11 @@ Science final-year project, rebuilt properly; chapter 2 will migrate it to Azure
 > **`v1.0-fyp`:** the final-year project rebuilt and complete. Chapter 2 (`v2.0-azure`) is next. This README
 > only describes what the code does today.
 
-| Patient app: AI suggestion | Patient app: live queue | Doctor dashboard: today's queue |
-|---|---|---|
-| <img src="docs/screenshots/m06-symptom-check.png" width="230" alt="Symptom check with suggested specialisations"> | <img src="docs/screenshots/m06-my-bookings.png" width="230" alt="My bookings with the live token queue"> | <img src="docs/screenshots/m03-doctor-today-queue.png" width="330" alt="Doctor's Today page with Call next"> |
+<img src="docs/screenshots/web-landing.png" width="820" alt="SmartCare landing page: hero, the five roles, how a visit works, and project facts">
+
+| Doctor dashboard: today's queue | Admin overview | Patient app: AI suggestion | Patient app: live queue |
+|---|---|---|---|
+| <img src="docs/screenshots/web-doctor-queue.png" width="300" alt="Doctor's Today page with Now serving and Call next"> | <img src="docs/screenshots/web-admin-overview.png" width="300" alt="Admin overview with stats and the bookings chart"> | <img src="docs/screenshots/m06-symptom-check.png" width="150" alt="Symptom check with suggested specialisations"> | <img src="docs/screenshots/m06-my-bookings.png" width="150" alt="My bookings with the live token queue"> |
 
 More in [`docs/screenshots/`](docs/screenshots/).
 
@@ -109,7 +111,8 @@ in every state and a few complaints. Reseed with `--flush` on another day to mov
 For the patient app, see [`mobile/README.md`](mobile/README.md) (`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`
 on the Android emulator).
 
-Then open <http://localhost:8000/> for the dashboards and <http://localhost:8000/api/docs/> for the interactive API
+Then open <http://localhost:8000/> for the landing page and the dashboards (in development, the login page has
+one-click demo accounts for every staff role) and <http://localhost:8000/api/docs/> for the interactive API
 documentation. No `.env` file is needed (except on Linux, above); copy `.env.example` to `.env` to override the defaults.
 
 ### Demo logins

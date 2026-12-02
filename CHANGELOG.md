@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Public landing page at `/` (the five roles, how a visit works, project facts); logged-in staff still go straight
+  to their dashboard.
+- One-click demo accounts on the login page, only when `DEBUG` is on.
+- Web theme: Atkinson Hyperlegible (vendored, OFL), calm cyan + green palette that passes WCAG AA, visible focus
+  rings, current-page marker in the nav, softer status badges; Lucide icon sprite (vendored, ISC).
+
+### Fixed
+- The dashboard header no longer scrolls sideways on a 375px phone screen.
+
 ## [1.0.0-fyp] - 2026-11-30
 
 The final-year project rebuilt: Django API and staff dashboards, Flutter patient app, PostgreSQL, Docker.

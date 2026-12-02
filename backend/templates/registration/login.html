@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
+<div class="row justify-content-center g-4 {% if demo_mode %}align-items-start{% endif %}">
+  <div class="col-md-6 col-lg-5">
     <div class="card shadow-sm"><div class="card-body p-4">
       <h1 class="h4 mb-3">Log in to SmartCare</h1>
       <p class="text-secondary small">For admins, hospitals, doctors and pharmacies. Patients use the SmartCare app.</p>
@@ -24,5 +24,31 @@
       <p class="mb-0 small">Running a hospital? <a href="{% url 'hospital-register' %}">Register it here</a>.</p>
     </div></div>
   </div>
+  {% if demo_mode %}
+  <div class="col-md-6 col-lg-4">
+    <section class="card shadow-sm demo-panel" aria-labelledby="demo-title"><div class="card-body p-4">
+      <h2 id="demo-title" class="h6 d-flex align-items-center gap-2">{% include "includes/icon.html" with name="sparkles" %} Demo accounts</h2>
+      <p class="text-secondary small">Shown only in development. Run <code>seed_demo</code> first; every account uses the password <code>demo-pass-123</code>.</p>
+      <div class="d-grid gap-2">
+        {% for email, role, icon in demo_accounts %}
+          <button type="button" class="btn btn-demo" data-demo-email="{{ email }}">
+            <span class="feature-icon feature-icon-sm">{% include "includes/icon.html" with name=icon %}</span>
+            <span class="text-start"><span class="d-block fw-bold">{{ role }}</span><span class="d-block small text-secondary">{{ email }}</span></span>
+          </button>
+        {% endfor %}
+      </div>
+      <p class="small text-secondary mt-3 mb-0">The patient account (<code>patient@smartcare.test</code>) is for the Android app.</p>
+    </div></section>
+  </div>
+  <script>
+    document.querySelectorAll("[data-demo-email]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        document.getElementById("id_username").value = button.dataset.demoEmail;
+        document.getElementById("id_password").value = "demo-pass-123";
+        button.closest(".row").querySelector("form").requestSubmit();
+      });
+    });
+  </script>
+  {% endif %}
 </div>
 {% endblock %}

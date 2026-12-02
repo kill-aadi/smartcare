@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Hospital bookings, live queues and prescriptions{% endblock %}
+{% block navbar_margin %}{% endblock %}
+{% block main_class %}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center gx-4 gy-5">
+      <div class="col-lg-7">
+        <p class="eyebrow">Final-year project, rebuilt properly</p>
+        <h1 class="hero-title">Hospital visits without the waiting-room guesswork</h1>
+        <p class="hero-lead">Patients find the right kind of doctor, book a token and follow the live queue from their phone.
+          Doctors, hospitals and pharmacies run their side from the web dashboard.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-light btn-lg" href="{% url 'login' %}">Log in to a dashboard {% include "includes/icon.html" with name="arrow-right" %}</a>
+          <a class="btn btn-outline-light btn-lg" href="{% url 'hospital-register' %}">Register a hospital</a>
+        </div>
+        {% if demo_mode %}<p class="hero-note">{% include "includes/icon.html" with name="sparkles" %} Demo data loaded? The login page has one-click demo accounts.</p>{% endif %}
+      </div>
+      <div class="col-lg-5">
+        <figure class="queue-mock" aria-label="Example of the doctor's live queue">
+          <div class="queue-mock-head"><span>Dr Isaac Bakshi · 15:00–22:00</span><span class="pill pill-info">4 waiting</span></div>
+          <div class="queue-mock-now"><span class="queue-mock-label">Now serving</span><span class="queue-mock-token">2</span></div>
+          <div class="queue-mock-next">
+            <span class="queue-mock-label">Next up</span>
+            <span class="token-chip">3</span><span class="token-chip">4</span><span class="token-chip">5</span><span class="token-chip">6</span>
+          </div>
+          <div class="queue-mock-actions"><span class="btn btn-primary btn-sm">Call next</span><span class="btn btn-success btn-sm">Mark complete</span></div>
+          <figcaption>Example queue · demo data</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="roles-title"><div class="container">
+  <h2 id="roles-title" class="section-title">One system, five roles</h2>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-5 g-3">
+    <div class="col"><div class="feature-card">
+      <span class="feature-icon">{% include "includes/icon.html" with name="smartphone" %}</span>
+      <h3>Patient</h3><p class="feature-where">Android app</p>
+      <p>Symptom check, booking, live token, prescriptions and payments.</p>
+    </div></div>
+    <div class="col"><div class="feature-card">
+      <span class="feature-icon">{% include "includes/icon.html" with name="stethoscope" %}</span>
+      <h3>Doctor</h3><p class="feature-where">Web dashboard</p>
+      <p>Sessions, today's queue with Call next, and structured prescriptions.</p>
+    </div></div>
+    <div class="col"><div class="feature-card">
+      <span class="feature-icon">{% include "includes/icon.html" with name="hospital" %}</span>
+      <h3>Hospital</h3><p class="feature-where">Web dashboard</p>
+      <p>Doctors, in-house pharmacies and each day's bookings.</p>
+    </div></div>
+    <div class="col"><div class="feature-card">
+      <span class="feature-icon">{% include "includes/icon.html" with name="pill" %}</span>
+      <h3>Pharmacy</h3><p class="feature-where">Web dashboard</p>
+      <p>Incoming prescriptions: price, accept or reject, hand over.</p>
+    </div></div>
+    <div class="col"><div class="feature-card">
+      <span class="feature-icon">{% include "includes/icon.html" with name="shield-check" %}</span>
+      <h3>Admin</h3><p class="feature-where">Web dashboard</p>
+      <p>Approves hospitals, sees platform stats and answers complaints.</p>
+    </div></div>
+  </div>
+</div></section>
+
+<section class="section section-tint" aria-labelledby="flow-title">
+  <div class="container">
+    <h2 id="flow-title" class="section-title">How a visit works</h2>
+    <ol class="steps">
+      <li><span class="step-icon">{% include "includes/icon.html" with name="brain-circuit" %}</span>
+        <h3>Describe symptoms</h3><p>A classifier suggests the kind of doctor to see and ranks nearby doctors. It never diagnoses.</p></li>
+      <li><span class="step-icon">{% include "includes/icon.html" with name="ticket" %}</span>
+        <h3>Book a token</h3><p>Tokens are numbered under a database row lock, so two patients can never get the same one.</p></li>
+      <li><span class="step-icon">{% include "includes/icon.html" with name="clock" %}</span>
+        <h3>Follow the queue</h3><p>"Token 5 · now serving 2 · ~30 min" updates while the doctor calls patients in.</p></li>
+      <li><span class="step-icon">{% include "includes/icon.html" with name="file-text" %}</span>
+        <h3>Prescription to pharmacy</h3><p>Send it to the hospital's pharmacy, pay (simulated) and collect.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="built-title"><div class="container">
+  <h2 id="built-title" class="section-title">Built like a real product</h2>
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-3"><div class="stat-card"><span class="stat-value">390+</span><span class="stat-label">backend tests in CI on every pull request</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="stat-card"><span class="stat-value">99%+</span><span class="stat-label">coverage of the business-logic modules</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="stat-card"><span class="stat-value">94.3%</span><span class="stat-label">held-out accuracy of the symptom classifier</span></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="stat-card"><span class="stat-value">1 command</span><span class="stat-label"><code>docker compose up</code> runs the whole stack</span></div></div>
+  </div>
+  <p class="stack-line">Django 5.2 · Django REST Framework · PostgreSQL 16 · htmx · Bootstrap 5 · Flutter · scikit-learn · Docker</p>
+</div></section>
+
+<footer class="site-footer">
+  <div class="container d-flex flex-wrap justify-content-between gap-2">
+    <span>SmartCare · demo data is fictional and payments are simulated.</span>
+    <a href="{% url 'api-docs' %}">API docs</a>
+  </div>
+</footer>
+{% endblock %}
