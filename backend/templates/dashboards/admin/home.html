@@ -47,7 +47,7 @@
     const data = JSON.parse(document.getElementById("bookings-per-day").textContent);
     new Chart(document.getElementById("bookings-chart"), {
       type: "bar",
-      data: { labels: data.labels, datasets: [{ label: "Bookings", data: data.counts, backgroundColor: "#0d6efd" }] },
+      data: { labels: data.labels, datasets: [{ label: "Bookings", data: data.counts, backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--bs-primary").trim() || "#0d6efd", borderRadius: 4 }] },
       options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
     });
   })();

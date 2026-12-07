@@ -5,11 +5,11 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.http import Http404
 from django.urls import include, path, re_path
-from django.views.generic import RedirectView
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 
+from core.views import landing
 from hospitals.views import HospitalRegisterView
 
 PRIVATE_MEDIA_DIRS = {"licences"}
@@ -25,7 +25,7 @@ def serve_public_media(request, path):
 
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="dashboards:root"), name="home"),
+    path("", landing, name="home"),
     path("login/", auth_views.LoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("register/hospital/", HospitalRegisterView.as_view(), name="hospital-register"),
