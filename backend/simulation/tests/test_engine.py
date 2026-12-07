@@ -107,3 +107,22 @@ def test_open_current_token_is_finished_not_stalled(world):
     open_booking.refresh_from_db()
     assert open_booking.status != BookingStatus.BOOKED
     assert sum(1 for e in result.events if e.kind == "finished") > 1
+
+
+def test_run_stays_fast_when_table_statistics_are_stale(db):
+    """After `seed_demo --flush`, Postgres may have analysed the tables while empty; its plans for
+    empty tables turn a simulated week into minutes of nested-loop scans."""
+    import time
+    from io import StringIO
+
+    from django.core.management import call_command
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("ANALYZE")  # the tables are (nearly) empty here: stale, "0 rows" stats
+    call_command("seed_demo", "--history", "0", stdout=StringIO())
+    started = time.monotonic()
+
+    call_command("simulate", "--days", "1", stdout=StringIO())
+
+    assert time.monotonic() - started < 20

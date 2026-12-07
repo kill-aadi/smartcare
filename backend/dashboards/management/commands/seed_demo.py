@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -137,6 +137,9 @@ DEMO_COMPLAINTS = [  # (sender email, message, admin reply or "")
     ("hospital@smartcare.test", "We need a way to add a doctor's photo.", ""),
 ]
 
+HISTORY_DAYS = 7  # simulated past days added by default (--history N; 0 = none)
+HISTORY_DEMAND = 4.5  # simulated patients per session per day: kept low so seeding stays quick
+
 DEMO_QUEUE_SIZE = 6  # doctor@'s live session: tokens 1-6, now serving 2, patient@ holds 5
 DEMO_PATIENT_TOKEN = 5
 
@@ -146,9 +149,18 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--flush", action="store_true", help="Delete demo data and reseed.")
+        parser.add_argument(
+            "--history",
+            type=int,
+            default=HISTORY_DAYS,
+            help=f"Days of simulated past visits to add (default {HISTORY_DAYS}; 0 for none).",
+        )
 
     @transaction.atomic
-    def handle(self, *args, flush=False, **options):
+    def handle(self, *args, flush=False, history=HISTORY_DAYS, **options):
+        if history < 0:
+            raise CommandError("--history must be 0 or more days.")
+        self.history = history
         if flush:
             # Demo accounts, plus any staff someone added to a demo hospital while trying it out
             # (otherwise their logins would survive without a doctor/pharmacy profile).
@@ -170,6 +182,7 @@ class Command(BaseCommand):
         self._seed_people()
         self._seed_sessions_and_bookings()
         self._seed_history()
+        self._seed_simulated_history(history)
         self._seed_complaints()
         self.stdout.write(self.style.SUCCESS("Demo data created. Logins use " + DEMO_PASSWORD))
 
@@ -330,6 +343,8 @@ class Command(BaseCommand):
 
         for doctor in Doctor.objects.exclude(pk=demo_doctor.pk).order_by("pk"):
             for days_ago in OTHER_DOCTORS_PAST_DAYS:
+                if days_ago <= self.history:
+                    continue  # the simulated history covers this day
                 start, end = LATER_SLOTS[days_ago % 2]
                 date = today - dt.timedelta(days=days_ago)
                 session = self._session(doctor, date, start, end, random.choice(FEES))
@@ -341,6 +356,38 @@ class Command(BaseCommand):
         self.stdout.write(
             "  past consultations; patient@ has 4 prescriptions (rejected, collected, priced, "
             "not sent); pharmacy@ has a new request"
+        )
+
+    def _seed_simulated_history(self, days: int) -> None:
+        """A past week played by synthetic patients through the real services (business simulation).
+
+        Uses only sim-patient-* accounts and doctors other than doctor@, so the hand-crafted demo
+        above is untouched. The engine has its own random generator.
+        """
+        if not days:
+            return
+        from simulation.engine import run
+        from simulation.world import SimSettings
+
+        today = timezone.localdate()
+        doctors = list(
+            Doctor.objects.visible_to_patients()
+            .exclude(user__email="doctor@smartcare.test")
+            .select_related("hospital", "specialization")
+            .order_by("pk")
+        )
+        result = run(
+            doctors=doctors,
+            days=[today - dt.timedelta(days=n) for n in range(days, 0, -1)],
+            settings=SimSettings(demand=HISTORY_DEMAND),
+            seed=SEED,
+            end=timezone.now(),
+        )
+        kinds = [e.kind for e in result.events]
+        prescribed = sum(1 for e in result.events if e.kind == "finished" and e.data["prescribed"])
+        self.stdout.write(
+            f"  {days} days of simulated history: {kinds.count('booked')} bookings, "
+            f"{prescribed} prescriptions, {kinds.count('forwarded')} pharmacy requests"
         )
 
     def _prescribe(self, doctor, booking):
