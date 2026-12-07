@@ -121,10 +121,14 @@ def run(
     start: dt.datetime | None = None,
     end: dt.datetime | None = None,
     pace: float = 0.0,
+    on_event=None,
 ) -> RunResult:
     """Play ``days`` for ``doctors``. ``start``/``end`` limit the time played; ``pace`` is the
-    number of real seconds slept per virtual minute (0 = as fast as possible)."""
-    return _Run(doctors, sorted(days), settings, seed, patient_pool, start, end, pace).go()
+    number of real seconds slept per virtual minute (0 = as fast as possible); ``on_event`` is
+    called with each Event as it happens (watch mode prints them)."""
+    run_ = _Run(doctors, sorted(days), settings, seed, patient_pool, start, end, pace)
+    run_.on_event = on_event
+    return run_.go()
 
 
 def _at(day: dt.date, t: dt.time) -> dt.datetime:
@@ -146,6 +150,7 @@ class _Run:
         self.start = start or _at(days[0] - dt.timedelta(days=3), dt.time(7))
         self.end = end or _at(days[-1] + dt.timedelta(days=1), dt.time(0))
         self.pace = pace
+        self.on_event = None
         self.clock = VirtualClock(self.start)
         self.queue: list = []
         self.seq = itertools.count()
@@ -163,7 +168,10 @@ class _Run:
 
     def log(self, kind, session=None, label=None, **data) -> None:
         key = self.keys.get(session.pk) if session is not None else None
-        self.events.append(Event(self.clock.now(), kind, key, label, data))
+        event = Event(self.clock.now(), kind, key, label, data)
+        self.events.append(event)
+        if self.on_event:
+            self.on_event(event)
 
     def go(self) -> RunResult:
         with patched_now(self.clock):
