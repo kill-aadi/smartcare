@@ -6,7 +6,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from bookings.models import Booking, BookingStatus
-from core.factories import DoctorFactory, HospitalFactory, PharmacyFactory, SessionFactory
+from core.factories import (
+    BookingFactory,
+    DoctorFactory,
+    HospitalFactory,
+    PharmacyFactory,
+    SessionFactory,
+)
 from prescriptions.models import Prescription
 from simulation.engine import run
 from simulation.world import SimSettings
@@ -64,7 +70,10 @@ def test_small_pool_and_double_picks_do_not_crash(world):
 
     result = _run(doctor, day, patient_pool=3, settings=SimSettings(demand=10))
 
-    assert sum(1 for e in result.events if e.kind == "turned_away") >= 1
+    kinds = Counter(e.kind for e in result.events)
+    assert kinds["booked"] >= 3
+    # Seats were free: a patient picked twice is not someone who "found no seat".
+    assert kinds["turned_away"] == 0
 
 
 def test_clock_restored_after_run(world):
@@ -82,3 +91,19 @@ def test_slow_doctor_leaves_patients_unseen(world):
     result = _run(doctor, day, settings=SimSettings(demand=40, seats=40))
 
     assert any(e.kind == "left_unseen" for e in result.events)
+
+
+def test_open_current_token_is_finished_not_stalled(world):
+    """A token called but never closed (e.g. a watch run that stopped mid-consultation)."""
+    doctor, day = world
+    session = SessionFactory(
+        doctor=doctor, date=day, start_time=dt.time(9), end_time=dt.time(13), current_token=1
+    )
+    open_booking = BookingFactory(session=session, token_no=1)
+
+    result = _run(doctor, day)
+
+    assert not any(e.kind == "skipped" for e in result.events)
+    open_booking.refresh_from_db()
+    assert open_booking.status != BookingStatus.BOOKED
+    assert sum(1 for e in result.events if e.kind == "finished") > 1

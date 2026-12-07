@@ -22,6 +22,7 @@ from simulation.world import SimSettings
 
 MAX_DAYS = 14
 FIRST_FREE_DAY = 3  # the demo's own sessions cover today and the next two days
+DEMO_DOCTOR = "doctor@smartcare.test"  # its live queue is part of the hand-crafted demo
 
 
 class Command(BaseCommand):
@@ -63,6 +64,7 @@ class Command(BaseCommand):
             raise CommandError(str(exc)) from None
         doctors = list(
             Doctor.objects.visible_to_patients()
+            .exclude(user__email=DEMO_DOCTOR)
             .select_related("hospital", "specialization")
             .order_by("pk")
         )

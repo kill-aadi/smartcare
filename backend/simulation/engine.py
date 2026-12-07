@@ -54,6 +54,7 @@ from simulation.world import SimSettings, VirtualClock, patched_now
 IST = timezone.get_default_timezone()
 IDLE_POLL = dt.timedelta(minutes=5)  # a doctor with an empty queue checks again this often
 NO_SHOW_WAIT = dt.timedelta(minutes=2)  # how long a doctor waits before marking a no-show
+PATIENT_RETRIES = 10  # tries to find a patient not already booked in the wanted sessions
 
 
 @dataclass(frozen=True)
@@ -260,6 +261,21 @@ class _Run:
 
     def _book(self, patient: SimPatient, candidates, day) -> None:
         self.pending_bookings[day] -= 1
+        # Someone already booked in these sessions doesn't book again: pick another patient, so
+        # "turned away" only ever means "no seat".
+        candidate_ids = [s.pk for s in candidates]
+        for _ in range(PATIENT_RETRIES):
+            already = (
+                Booking.objects.filter(session_id__in=candidate_ids, patient=patient.user)
+                .exclude(status=BookingStatus.CANCELLED)
+                .exists()
+            )
+            if not already:
+                break
+            patient = self.rng.choice(self.patients)
+        else:
+            self.log("no_free_patient", candidates[0])
+            return
         label = patient.user.email.split("@")[0]
         ranked = rank_sessions(patient, candidates, self.rng, self.place_coords)
         for session in ranked:
@@ -312,7 +328,14 @@ class _Run:
                 visit = self.visits.get(booking.pk)
                 self.log("left_unseen", session, visit.label if visit else "demo")
             return
-        token = call_next(session.doctor, session, today=session.date)
+        session.refresh_from_db(fields=["current_token"])
+        in_progress = session.bookings.filter(
+            token_no=session.current_token, status=BookingStatus.BOOKED
+        ).exists()
+        if in_progress:  # called before this run (e.g. a watch run stopped mid-consultation)
+            token = session.current_token
+        else:
+            token = call_next(session.doctor, session, today=session.date)
         if token is None:
             if self.pending_bookings[session.date] > 0 or now < session.starts_at():
                 self.at(now + IDLE_POLL, self._doctor_step, session)

@@ -45,6 +45,23 @@ def test_keep_keeps_and_second_keep_reuses_patients(demo):
     assert sim_patients() == 200
 
 
+def test_fast_run_starting_today_never_touches_the_demo_doctor(demo):
+    from django.utils import timezone
+
+    from bookings.models import ConsultingSession
+
+    sessions = ConsultingSession.objects.filter(doctor__user__email="doctor@smartcare.test")
+    snapshot = lambda: (  # noqa: E731
+        sorted(sessions.values_list("pk", "current_token")),
+        sorted(Booking.objects.filter(session__in=sessions).values_list("pk", "status")),
+    )
+    before = snapshot()
+
+    simulate("--days", "1", "--start", str(timezone.localdate()), "--keep")
+
+    assert snapshot() == before
+
+
 def test_compare_shows_both_columns(demo):
     output = simulate("--days", "1", "--set", "seats=30", "--compare")
 
