@@ -101,3 +101,64 @@ def test_empty_database_says_to_seed_first(db):
 def test_bad_arguments_are_friendly(demo, args, message):
     with pytest.raises(CommandError, match=message):
         simulate(*args)
+
+
+# ---- --watch -------------------------------------------------------------------------------------
+
+
+def _at_today(hour):
+    import datetime as dt
+
+    from django.utils import timezone
+
+    from simulation.world import VirtualClock
+
+    return VirtualClock(
+        dt.datetime.combine(
+            timezone.localdate(), dt.time(hour), tzinfo=timezone.get_default_timezone()
+        )
+    )
+
+
+def test_watch_moves_other_doctors_queues_and_keeps_results(demo):
+    from bookings.models import ConsultingSession
+    from simulation.world import patched_now
+
+    today = _at_today(10).now().date()
+    todays = ConsultingSession.objects.filter(date=today)
+    demo_doctor = list(
+        todays.filter(doctor__user__email="doctor@smartcare.test").values_list(
+            "pk", "current_token"
+        )
+    )
+
+    with patched_now(_at_today(10)):
+        output = simulate("--watch", "--minutes", "30", "--pace", "0")
+
+    assert "called token" in output and DISCLAIMER in output
+    moved = todays.exclude(doctor__user__email="doctor@smartcare.test").filter(current_token__gt=0)
+    assert moved.exists()
+    assert (
+        list(
+            todays.filter(doctor__user__email="doctor@smartcare.test").values_list(
+                "pk", "current_token"
+            )
+        )
+        == demo_doctor
+    )
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [["--set", "seats=3"], ["--compare"], ["--keep"], ["--days", "2"], ["--start", "2099-01-05"]],
+)
+def test_watch_refuses_other_flags(demo, extra):
+    with pytest.raises(CommandError, match="isn.t used with --watch"):
+        simulate("--watch", *extra)
+
+
+def test_watch_outside_hours(demo):
+    from simulation.world import patched_now
+
+    with patched_now(_at_today(23)), pytest.raises(CommandError, match="No session is open"):
+        simulate("--watch", "--pace", "0")

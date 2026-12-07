@@ -3,6 +3,7 @@
     python manage.py simulate                                  # 3 days, default settings
     python manage.py simulate --set seats=30 --compare         # what-if against the baseline
     python manage.py simulate --out report.md                  # also write Markdown
+    python manage.py simulate --watch                          # play today's queues live
 
 Everything goes through SmartCare's real service functions. The run is rolled back unless
 --keep is given, so trying what-ifs never changes the database.
@@ -16,12 +17,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from doctors.models import Doctor
-from simulation.engine import run
+from simulation.engine import IST, Event, run
 from simulation.report import render
 from simulation.world import SimSettings
 
 MAX_DAYS = 14
 FIRST_FREE_DAY = 3  # the demo's own sessions cover today and the next two days
+DEFAULT_DAYS = 3
 DEMO_DOCTOR = "doctor@smartcare.test"  # its live queue is part of the hand-crafted demo
 
 
@@ -29,7 +31,9 @@ class Command(BaseCommand):
     help = "Simulate clinic days with synthetic patients and report business findings."
 
     def add_arguments(self, parser):
-        parser.add_argument("--days", type=int, default=3, help=f"Days to play (1-{MAX_DAYS}).")
+        parser.add_argument(
+            "--days", type=int, help=f"Days to play (1-{MAX_DAYS}, default {DEFAULT_DAYS})."
+        )
         parser.add_argument(
             "--start",
             type=dt.date.fromisoformat,
@@ -50,8 +54,38 @@ class Command(BaseCommand):
         )
         parser.add_argument("--out", type=Path, help="Also write the report as Markdown here.")
         parser.add_argument("--keep", action="store_true", help="Keep the simulated data.")
+        parser.add_argument(
+            "--watch",
+            action="store_true",
+            help="Play today's open sessions live (kept), so the dashboards move.",
+        )
+        parser.add_argument(
+            "--minutes", type=int, default=240, help="Watch mode: simulated minutes to play."
+        )
+        parser.add_argument(
+            "--pace",
+            type=float,
+            default=2.0,
+            help="Watch mode: real seconds per simulated minute (default 2).",
+        )
 
-    def handle(self, *args, days, start, seed, set, compare, out, keep, **options):
+    def handle(self, *args, days, start, seed, set, compare, out, keep, watch, **options):
+        if watch:
+            used = [
+                flag
+                for flag, value in [
+                    ("--set", set),
+                    ("--compare", compare),
+                    ("--keep", keep),
+                    ("--days", days),
+                    ("--start", start),
+                ]
+                if value
+            ]
+            if used:
+                raise CommandError(f"{', '.join(used)} isn't used with --watch.")
+            return self._watch(seed, options["minutes"], options["pace"], out)
+        days = days if days is not None else DEFAULT_DAYS
         if not 1 <= days <= MAX_DAYS:
             raise CommandError(f"--days must be from 1 to {MAX_DAYS}.")
         if compare and not set:
@@ -91,3 +125,48 @@ class Command(BaseCommand):
             self.stdout.write(f"Markdown report written to {out}")
         if keep:
             self.stdout.write(self.style.WARNING("Kept the simulated data (--keep)."))
+
+    def _watch(self, seed, minutes, pace, out):
+        now = timezone.now()
+        doctors = list(
+            Doctor.objects.visible_to_patients()
+            .exclude(user__email=DEMO_DOCTOR)
+            .filter(sessions__date=now.astimezone(IST).date())
+            .select_related("hospital", "specialization")
+            .distinct()
+            .order_by("pk")
+        )
+        live_ends = [
+            s.ends_at()
+            for d in doctors
+            for s in d.sessions.filter(date=now.astimezone(IST).date())
+            if s.starts_at() <= now < s.ends_at()
+        ]
+        if not live_ends:
+            raise CommandError(
+                "No session is open right now (sessions run 08:00-22:00 IST). Try again then."
+            )
+        end = min(now + dt.timedelta(minutes=minutes), max(live_ends))
+        self.stdout.write(f"Watching until {end.astimezone(IST):%H:%M} (Ctrl+C to stop).")
+
+        def show(event: Event):
+            detail = f" token {event.data['token']}" if "token" in event.data else ""
+            what = event.kind.replace("_", " ")
+            self.stdout.write(
+                f"{event.at.astimezone(IST):%H:%M}  {event.session_key}  {what}{detail}"
+                f"  ({event.patient})"
+            )
+
+        result = run(
+            doctors=doctors,
+            days=[now.astimezone(IST).date()],
+            settings=SimSettings(),
+            seed=seed,
+            start=now,
+            end=end,
+            pace=pace,
+            on_event=show,
+        )
+        self.stdout.write(render(result))
+        if out:
+            out.write_text(render(result, markdown=True))
