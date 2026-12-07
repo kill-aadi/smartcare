@@ -78,5 +78,13 @@ def test_ensure_patients_reuses_accounts():
     assert users[0].patient_profile.place == "Thrissur"
 
 
+def test_synthetic_patients_have_ordinary_fictional_names():
+    users = ensure_patients(3, ["Thrissur"])
+
+    names = [u.patient_profile.name for u in users]
+    assert len(set(names)) == 3
+    assert not any("Sim" in name for name in names)
+
+
 def test_consult_minutes_has_a_floor():
     assert consult_minutes(random.Random(1), avg=1, pace=0.8) >= 3

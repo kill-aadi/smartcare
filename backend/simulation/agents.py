@@ -4,6 +4,8 @@ import random
 from dataclasses import dataclass
 from enum import StrEnum
 
+from faker import Faker
+
 from accounts.models import Gender, PatientProfile, Role, User
 from bookings.models import ConsultingSession
 from core.geo import haversine_km
@@ -61,17 +63,19 @@ def persona_weights(settings) -> dict[Persona, float]:
 def ensure_patients(n: int, places: list[str]) -> list[User]:
     """Synthetic patients sim-patient-001..n: created once, reused by every later run."""
     genders = [Gender.FEMALE, Gender.MALE]
+    fake = Faker("en_IN")  # fictional names, so demo screens read like a real clinic's
     users = []
     for i in range(1, n + 1):
         user, created = User.objects.get_or_create(
             email=SIM_EMAIL.format(i), defaults={"role": Role.PATIENT}
         )
         if created:
+            fake.seed_instance(1000 + i)  # the same name for the same account on every run
             user.set_unusable_password()  # they never log in; hashing 200 passwords is slow
             user.save(update_fields=["password"])
             PatientProfile.objects.create(
                 user=user,
-                name=f"Sim Patient {i:03d}",
+                name=fake.name(),
                 phone=f"90000 {i:05d}",
                 gender=genders[i % 2],
                 place=places[(i - 1) % len(places)],
