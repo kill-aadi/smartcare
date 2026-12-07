@@ -162,3 +162,8 @@ def test_watch_outside_hours(demo):
 
     with patched_now(_at_today(23)), pytest.raises(CommandError, match="No session is open"):
         simulate("--watch", "--pace", "0")
+
+
+def test_watch_on_an_empty_database_says_to_seed_first(db):
+    with pytest.raises(CommandError, match="seed_demo"):
+        simulate("--watch", "--pace", "0")

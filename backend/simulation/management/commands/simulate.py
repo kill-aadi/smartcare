@@ -24,6 +24,7 @@ from simulation.world import SimSettings
 MAX_DAYS = 14
 FIRST_FREE_DAY = 3  # the demo's own sessions cover today and the next two days
 DEFAULT_DAYS = 3
+NO_DOCTORS = "No doctors to simulate. Run `python manage.py seed_demo` first."
 DEMO_DOCTOR = "doctor@smartcare.test"  # its live queue is part of the hand-crafted demo
 
 
@@ -103,7 +104,7 @@ class Command(BaseCommand):
             .order_by("pk")
         )
         if not doctors:
-            raise CommandError("No doctors to simulate. Run `python manage.py seed_demo` first.")
+            raise CommandError(NO_DOCTORS)
 
         first = start or timezone.localdate() + dt.timedelta(days=FIRST_FREE_DAY)
         window = [first + dt.timedelta(days=n) for n in range(days)]
@@ -136,6 +137,8 @@ class Command(BaseCommand):
             .distinct()
             .order_by("pk")
         )
+        if not doctors:
+            raise CommandError(NO_DOCTORS)
         live_ends = [
             s.ends_at()
             for d in doctors
