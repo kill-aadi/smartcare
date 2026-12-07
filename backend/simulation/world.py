@@ -2,8 +2,12 @@
 
 import dataclasses
 import datetime as dt
+import math
 from contextlib import contextmanager
 from unittest import mock
+
+# Upper limits for --set: far beyond any useful what-if, low enough that a run still finishes.
+MAX_VALUES = {"seats": 200, "consult_minutes": 120, "demand": 200}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -42,6 +46,10 @@ class SimSettings:
             except ValueError:
                 what = "a whole number" if kind is int else "a number"
                 raise ValueError(f"{key} must be {what}, not '{raw}'.") from None
+            if not math.isfinite(value):
+                raise ValueError(f"{key} must be a finite number, not '{raw}'.")
+            if key in MAX_VALUES and value > MAX_VALUES[key]:
+                raise ValueError(f"{key} can be at most {MAX_VALUES[key]}.")
             if key.endswith(("_rate", "_share")) and not 0 <= value <= 1:
                 raise ValueError(f"{key} is a probability: use a number from 0 to 1.")
             if key in ("seats", "consult_minutes") and value < 1:

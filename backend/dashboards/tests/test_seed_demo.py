@@ -362,6 +362,7 @@ def test_flush_removes_sim_patients(db):
     assert not _sim_users().exists()
 
 
-def test_negative_history_is_an_error(db):
+@pytest.mark.parametrize("days", ["-1", "31"])
+def test_history_out_of_range_is_an_error(db, days):
     with pytest.raises(CommandError, match="history"):
-        seed(history="-1")
+        seed(history=days)

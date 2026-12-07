@@ -25,7 +25,20 @@ def test_unknown_key_lists_valid_keys():
         SimSettings().with_overrides(["sets=3"])
 
 
-@pytest.mark.parametrize("pair", ["no_show_rate=1.5", "seats=abc", "seats=0", "seats"])
+@pytest.mark.parametrize(
+    "pair",
+    [
+        "no_show_rate=1.5",
+        "seats=abc",
+        "seats=0",
+        "seats",
+        "demand=nan",
+        "demand=inf",
+        "demand=1000",
+        "seats=5000",
+        "no_show_rate=nan",
+    ],
+)
 def test_rate_out_of_range_and_bad_values(pair):
     with pytest.raises(ValueError):
         SimSettings().with_overrides([pair])
