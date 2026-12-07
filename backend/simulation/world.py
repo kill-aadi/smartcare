@@ -40,7 +40,8 @@ class SimSettings:
             try:
                 value = kind(raw)
             except ValueError:
-                raise ValueError(f"{key} must be a {kind.__name__}, not '{raw}'.") from None
+                what = "a whole number" if kind is int else "a number"
+                raise ValueError(f"{key} must be {what}, not '{raw}'.") from None
             if key.endswith(("_rate", "_share")) and not 0 <= value <= 1:
                 raise ValueError(f"{key} is a probability: use a number from 0 to 1.")
             if key in ("seats", "consult_minutes") and value < 1:

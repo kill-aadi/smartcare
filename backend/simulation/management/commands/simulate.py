@@ -1,0 +1,91 @@
+"""Play clinic days with synthetic patients and print what a hospital would want to know.
+
+    python manage.py simulate                                  # 3 days, default settings
+    python manage.py simulate --set seats=30 --compare         # what-if against the baseline
+    python manage.py simulate --out report.md                  # also write Markdown
+
+Everything goes through SmartCare's real service functions. The run is rolled back unless
+--keep is given, so trying what-ifs never changes the database.
+"""
+
+import datetime as dt
+from pathlib import Path
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.utils import timezone
+
+from doctors.models import Doctor
+from simulation.engine import run
+from simulation.report import render
+from simulation.world import SimSettings
+
+MAX_DAYS = 14
+FIRST_FREE_DAY = 3  # the demo's own sessions cover today and the next two days
+
+
+class Command(BaseCommand):
+    help = "Simulate clinic days with synthetic patients and report business findings."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--days", type=int, default=3, help=f"Days to play (1-{MAX_DAYS}).")
+        parser.add_argument(
+            "--start",
+            type=dt.date.fromisoformat,
+            help="First day (YYYY-MM-DD). Default: 3 days from today, after the demo sessions.",
+        )
+        parser.add_argument(
+            "--seed", type=int, default=7, help="Random seed (same seed, same run)."
+        )
+        parser.add_argument(
+            "--set",
+            action="append",
+            default=[],
+            metavar="KEY=VALUE",
+            help="Change a setting, e.g. seats=30 or no_show_rate=0.05. Repeatable.",
+        )
+        parser.add_argument(
+            "--compare", action="store_true", help="Run the baseline too and show both."
+        )
+        parser.add_argument("--out", type=Path, help="Also write the report as Markdown here.")
+        parser.add_argument("--keep", action="store_true", help="Keep the simulated data.")
+
+    def handle(self, *args, days, start, seed, set, compare, out, keep, **options):
+        if not 1 <= days <= MAX_DAYS:
+            raise CommandError(f"--days must be from 1 to {MAX_DAYS}.")
+        if compare and not set:
+            raise CommandError("--compare needs at least one --set to compare against.")
+        if compare and keep:
+            raise CommandError("--compare can't be combined with --keep: which run would you keep?")
+        try:
+            variant = SimSettings().with_overrides(set)
+        except ValueError as exc:
+            raise CommandError(str(exc)) from None
+        doctors = list(
+            Doctor.objects.visible_to_patients()
+            .select_related("hospital", "specialization")
+            .order_by("pk")
+        )
+        if not doctors:
+            raise CommandError("No doctors to simulate. Run `python manage.py seed_demo` first.")
+
+        first = start or timezone.localdate() + dt.timedelta(days=FIRST_FREE_DAY)
+        window = [first + dt.timedelta(days=n) for n in range(days)]
+
+        def play(settings):
+            with transaction.atomic():
+                result = run(doctors=doctors, days=window, settings=settings, seed=seed)
+                if not keep:
+                    transaction.set_rollback(True)
+            return result
+
+        if compare:
+            report_args = (play(SimSettings()),), {"variant": play(variant)}
+        else:
+            report_args = (play(variant),), {}
+        self.stdout.write(render(*report_args[0], **report_args[1]))
+        if out:
+            out.write_text(render(*report_args[0], **report_args[1], markdown=True))
+            self.stdout.write(f"Markdown report written to {out}")
+        if keep:
+            self.stdout.write(self.style.WARNING("Kept the simulated data (--keep)."))

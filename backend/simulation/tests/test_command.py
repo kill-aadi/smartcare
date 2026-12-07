@@ -1,0 +1,86 @@
+from io import StringIO
+
+import pytest
+from django.core.management import CommandError, call_command
+
+from accounts.models import User
+from bookings.models import Booking
+from simulation.report import DISCLAIMER
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def demo():
+    call_command("seed_demo", stdout=StringIO())
+
+
+def simulate(*args) -> str:
+    out = StringIO()
+    call_command("simulate", *args, stdout=out)
+    return out.getvalue()
+
+
+def sim_patients() -> int:
+    return User.objects.filter(email__startswith="sim-patient-").count()
+
+
+def test_simulate_prints_report_and_rolls_back(demo):
+    before = (Booking.objects.count(), sim_patients())
+
+    output = simulate("--days", "1")
+
+    assert DISCLAIMER in output and "Findings" in output
+    assert (Booking.objects.count(), sim_patients()) == before
+
+
+def test_keep_keeps_and_second_keep_reuses_patients(demo):
+    start = Booking.objects.count()
+
+    simulate("--days", "1", "--keep")
+    after_first = Booking.objects.count()
+    simulate("--days", "1", "--keep", "--start", "2099-01-05")
+
+    assert start < after_first < Booking.objects.count()
+    assert sim_patients() == 200
+
+
+def test_compare_shows_both_columns(demo):
+    output = simulate("--days", "1", "--set", "seats=30", "--compare")
+
+    assert "Baseline" in output and "Variant" in output
+    assert "seats: 20 → 30" in output
+
+
+def test_out_writes_markdown(demo, tmp_path):
+    path = tmp_path / "report.md"
+
+    simulate("--days", "1", "--out", str(path))
+
+    text = path.read_text()
+    assert text.startswith("# ") and "| " in text
+
+
+def test_same_seed_same_report(demo):
+    assert simulate("--days", "1") == simulate("--days", "1")
+
+
+def test_empty_database_says_to_seed_first(db):
+    with pytest.raises(CommandError, match="seed_demo"):
+        simulate()
+
+
+@pytest.mark.parametrize(
+    "args,message",
+    [
+        (["--set", "sets=3"], "Unknown setting"),
+        (["--set", "seats=abc"], "seats must be"),
+        (["--compare"], "--compare needs"),
+        (["--compare", "--keep", "--set", "seats=3"], "--keep"),
+        (["--days", "0"], "--days"),
+        (["--days", "15"], "--days"),
+    ],
+)
+def test_bad_arguments_are_friendly(demo, args, message):
+    with pytest.raises(CommandError, match=message):
+        simulate(*args)
