@@ -106,7 +106,9 @@ docker compose exec web python manage.py seed_demo          # add --flush to rec
 
 The demo creates sessions for today (08:00–15:00 and 15:00–22:00 IST), tomorrow and the day after, with
 some of today's seats already booked, plus past consultations with prescriptions, pharmacy requests
-in every state and a few complaints. Reseed with `--flush` on another day to move them to the new dates.
+in every state and a few complaints. It also plays a simulated past week of visits by synthetic patients (see
+[Business simulation](#business-simulation)), so the dashboards and the admin chart have history; add
+`--history 0` to skip it. Reseed with `--flush` on another day to move everything to the new dates.
 
 For the patient app, see [`mobile/README.md`](mobile/README.md) (`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`
 on the Android emulator).
@@ -127,7 +129,7 @@ reserved `.test` domain. Every account's password is `demo-pass-123`.
 | Hospital | `pending-hospital@smartcare.test` | Awaiting approval |
 | Hospital | `rejected-hospital@smartcare.test` | Rejected, with a reason |
 | Doctor | `doctor@smartcare.test` | General Physician at Riverside. **Today** shows a live queue: now serving 2 of 6 (try **Write prescription**) |
-| Pharmacy | `pharmacy@smartcare.test` | Riverside's pharmacy. One new request in the inbox |
+| Pharmacy | `pharmacy@smartcare.test` | Riverside's pharmacy. A new request in the inbox, plus a week of handled ones |
 | Patient | `patient@smartcare.test` | Log in on the Android app (or the API). Holds token 5 in `doctor@`'s queue today; has 4 past prescriptions (one priced by the pharmacy, waiting to be paid; one not sent yet) |
 
 ## What I improved since uni
@@ -154,6 +156,24 @@ _Chapter 2 (`v2.0-azure`), not started._ The plan: the same container image on A
 Database for PostgreSQL, Key Vault and managed identity, all in Bicep, deployed to capture evidence and then
 destroyed so it never runs up a bill ([ADR 0003](docs/adr/0003-container-apps-over-app-service-aks.md),
 [ADR 0004](docs/adr/0004-bicep-over-terraform.md)).
+
+## Business simulation
+
+A small, rule-based take on the idea behind [MiroFish](https://github.com/666ghj/MiroFish) (no code from it, no AI):
+synthetic patients with simple personas (planners, same-day, price- or distance-sensitive, flaky) book, cancel,
+turn up or don't, and doctors call, prescribe and run over, all through SmartCare's real service functions. The
+report lists what a hospital would want to change, such as ETAs that are too optimistic, full sessions next to empty
+ones, no-shows that cost fees, and patients left unseen at closing.
+
+```bash
+docker compose exec web python manage.py simulate                                     # 3 days, in seconds
+docker compose exec web python manage.py simulate --set seats=30 --compare --out report.md   # what-if
+docker compose exec web python manage.py simulate --watch            # play today's queues live (~2 s per minute)
+```
+
+_Simulated with synthetic patients; use the numbers to spot problems, not as forecasts._ A run is rolled back
+unless you add `--keep`; `--watch` keeps what it does (it never touches `doctor@`'s queue). Design:
+[docs/superpowers/specs/2026-12-02-business-simulation-design.md](docs/superpowers/specs/2026-12-02-business-simulation-design.md).
 
 ## Testing and CI
 
