@@ -131,6 +131,18 @@ def run(
     return run_.go()
 
 
+def refresh_planner_stats() -> None:
+    """Re-count the busy tables for the Postgres planner (see BUSY_TABLES).
+
+    Also call it after rolling a run back: the estimates ANALYZE wrote during the run are not
+    rolled back with the rows, so the planner would keep believing they exist.
+    """
+    if connection.vendor != "postgresql":
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(f"ANALYZE {', '.join(BUSY_TABLES)}")
+
+
 def _at(day: dt.date, t: dt.time) -> dt.datetime:
     return dt.datetime.combine(day, t, tzinfo=IST)
 
@@ -204,10 +216,7 @@ class _Run:
 
     @staticmethod
     def _refresh_stats() -> None:
-        if connection.vendor != "postgresql":
-            return
-        with connection.cursor() as cursor:
-            cursor.execute(f"ANALYZE {', '.join(BUSY_TABLES)}")
+        refresh_planner_stats()
 
     # ---- the world ----------------------------------------------------------------------------
 

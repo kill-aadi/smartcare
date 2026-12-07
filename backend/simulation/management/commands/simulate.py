@@ -17,7 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from doctors.models import Doctor
-from simulation.engine import IST, Event, run
+from simulation.engine import IST, Event, refresh_planner_stats, run
 from simulation.report import render
 from simulation.world import SimSettings
 
@@ -119,6 +119,8 @@ class Command(BaseCommand):
                 result = run(doctors=doctors, days=window, settings=settings, seed=seed)
                 if not keep:
                     transaction.set_rollback(True)
+            if not keep:
+                refresh_planner_stats()
             return result
 
         if compare:

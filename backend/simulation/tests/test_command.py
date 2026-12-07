@@ -183,3 +183,16 @@ def test_watch_outside_hours(demo):
 def test_watch_on_an_empty_database_says_to_seed_first(db):
     with pytest.raises(CommandError, match="seed_demo"):
         simulate("--watch", "--pace", "0")
+
+
+def test_rolled_back_run_leaves_planner_estimates_matching_the_data(demo):
+    """ANALYZE's row estimates aren't rolled back with the data; the command refreshes them."""
+    from django.db import connection
+
+    simulate("--days", "1")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT reltuples FROM pg_class WHERE relname = 'bookings_booking'")
+        estimate = cursor.fetchone()[0]
+    actual = Booking.objects.count()
+    assert abs(estimate - actual) <= max(5, actual * 0.02), (estimate, actual)
