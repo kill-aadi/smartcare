@@ -62,6 +62,22 @@ def test_fast_run_starting_today_never_touches_the_demo_doctor(demo):
     assert snapshot() == before
 
 
+def test_keep_warns_that_synthetic_bookings_hold_real_seats(demo):
+    output = simulate("--days", "1", "--start", "2099-01-05", "--keep")
+
+    assert "2099-01-05" in output
+    assert "hold seats" in output
+    assert "seed_demo --flush" in output
+
+
+def test_keep_help_mentions_the_seats(demo):
+    from django.core.management import load_command_class
+
+    parser = load_command_class("simulation", "simulate").create_parser("manage.py", "simulate")
+
+    assert "hold seats" in " ".join(parser.format_help().split())
+
+
 def test_compare_shows_both_columns(demo):
     output = simulate("--days", "1", "--set", "seats=30", "--compare")
 

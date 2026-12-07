@@ -54,7 +54,12 @@ class Command(BaseCommand):
             "--compare", action="store_true", help="Run the baseline too and show both."
         )
         parser.add_argument("--out", type=Path, help="Also write the report as Markdown here.")
-        parser.add_argument("--keep", action="store_true", help="Keep the simulated data.")
+        parser.add_argument(
+            "--keep",
+            action="store_true",
+            help="Keep the simulated data. Synthetic patients then hold seats in those sessions "
+            "(dated in the future by default); `seed_demo --flush` removes them.",
+        )
         parser.add_argument(
             "--watch",
             action="store_true",
@@ -125,7 +130,13 @@ class Command(BaseCommand):
             out.write_text(render(*report_args[0], **report_args[1], markdown=True))
             self.stdout.write(f"Markdown report written to {out}")
         if keep:
-            self.stdout.write(self.style.WARNING("Kept the simulated data (--keep)."))
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Kept the simulated data for {window[0]} to {window[-1]} (--keep): synthetic "
+                    "patients now hold seats in those sessions, with timestamps on those dates. "
+                    "Run `python manage.py seed_demo --flush` to remove them."
+                )
+            )
 
     def _watch(self, seed, minutes, pace, out):
         now = timezone.now()
