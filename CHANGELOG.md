@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - One-click demo accounts on the login page, only when `DEBUG` is on.
 - Web theme: Atkinson Hyperlegible (vendored, OFL), calm cyan + green palette that passes WCAG AA, visible focus
   rings, current-page marker in the nav, softer status badges; Lucide icon sprite (vendored, ISC).
+- Business simulation: `python manage.py simulate` plays clinic days with rule-based synthetic patients and
+  doctors through the real services and reports findings (waiting vs ETA, capacity, no-shows, doctor overrun,
+  pharmacy funnel, data gaps); `--set key=value` what-ifs with `--compare`, `--out` Markdown, `--keep`, and
+  `--watch` to play today's queues live.
+- `seed_demo` adds a simulated past week by default (`--history N`, `0` for none).
 
 ### Fixed
 - The dashboard header no longer scrolls sideways on a 375px phone screen.
