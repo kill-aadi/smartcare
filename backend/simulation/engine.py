@@ -14,6 +14,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from django.db import connection
 from django.utils import timezone
 
 from bookings.models import Booking, BookingStatus, ConsultingSession
@@ -55,6 +56,19 @@ IST = timezone.get_default_timezone()
 IDLE_POLL = dt.timedelta(minutes=5)  # a doctor with an empty queue checks again this often
 NO_SHOW_WAIT = dt.timedelta(minutes=2)  # how long a doctor waits before marking a no-show
 PATIENT_RETRIES = 10  # tries to find a patient not already booked in the wanted sessions
+# Tables a run fills. Their planner statistics are refreshed as they grow: after `seed_demo --flush`
+# (or in tests, where every row is rolled back) Postgres may believe they're empty and pick plans
+# that make a simulated week take minutes instead of seconds.
+BUSY_TABLES = (
+    "accounts_user",
+    "accounts_patientprofile",
+    "bookings_consultingsession",
+    "bookings_booking",
+    "payments_payment",
+    "prescriptions_prescription",
+    "prescriptions_prescriptionitem",
+    "pharmacy_pharmacyrequest",
+)
 
 
 @dataclass(frozen=True)
@@ -158,6 +172,9 @@ class _Run:
             self._patients()
             for day in self.days:
                 self._plan_demand(day, [s for s in sessions if s.date == day])
+            self._refresh_stats()
+            for day in self.days:
+                self.at(_at(day, dt.time(0)), self._refresh_stats)
             for session in sessions:
                 self._register_existing(session)
                 if session.ends_at() > self.start:
@@ -176,6 +193,13 @@ class _Run:
         return RunResult(
             self.settings, self.seed, self.days[0], self.days[-1], self.events, self.facts
         )
+
+    @staticmethod
+    def _refresh_stats() -> None:
+        if connection.vendor != "postgresql":
+            return
+        with connection.cursor() as cursor:
+            cursor.execute(f"ANALYZE {', '.join(BUSY_TABLES)}")
 
     # ---- the world ----------------------------------------------------------------------------
 

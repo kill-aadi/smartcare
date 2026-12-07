@@ -12,7 +12,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def demo():
-    call_command("seed_demo", stdout=StringIO())
+    call_command("seed_demo", "--history", "0", stdout=StringIO())
 
 
 def simulate(*args) -> str:

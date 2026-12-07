@@ -2,7 +2,7 @@ import datetime as dt
 from io import StringIO
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from accounts.models import Role, User
@@ -20,9 +20,10 @@ KNOWN_LOGINS = {
 }
 
 
-def seed(*args) -> str:
+def seed(*args, history="0") -> str:
+    """Seed without simulated history unless asked: most tests check the hand-crafted demo."""
     out = StringIO()
-    call_command("seed_demo", *args, stdout=out)
+    call_command("seed_demo", "--history", history, *args, stdout=out)
     return out.getvalue()
 
 
@@ -281,3 +282,86 @@ def test_flush_recreates_prescriptions_and_requests(db):
 
     assert (Prescription.objects.count(), PharmacyRequest.objects.count()) == before
     assert Complaint.objects.count() == 4
+
+
+# ---- simulated history (business simulation) ---------------------------------------------------
+
+
+def _sim_users():
+    return User.objects.filter(email__startswith="sim-patient-")
+
+
+def _hand_crafted_snapshot():
+    from bookings.models import Booking, ConsultingSession
+
+    mine = Booking.objects.filter(patient__email="patient@smartcare.test")
+    sessions = ConsultingSession.objects.filter(doctor__user__email="doctor@smartcare.test")
+    return (
+        sorted(mine.values_list("session__date", "token_no", "status", "payment_status")),
+        sorted(sessions.values_list("date", "start_time", "current_token")),
+        sorted(
+            Booking.objects.filter(session__in=sessions).values_list(
+                "session__date", "token_no", "status"
+            )
+        ),
+    )
+
+
+def test_history_zero_is_todays_demo(db):
+    seed()
+
+    assert not _sim_users().exists()
+
+
+def test_history_adds_past_days_without_touching_hand_crafted_rows(db):
+    from bookings.models import Booking
+
+    seed()
+    before = _hand_crafted_snapshot()
+
+    seed("--flush", history="2")
+
+    assert _hand_crafted_snapshot() == before
+    today = timezone.localdate()
+    for days_ago in (1, 2):
+        simulated = Booking.objects.filter(
+            session__date=today - dt.timedelta(days=days_ago),
+            patient__email__startswith="sim-patient-",
+            status="completed",
+        )
+        assert simulated.exists(), days_ago
+        assert not simulated.filter(session__doctor__user__email="doctor@smartcare.test").exists()
+    booking = _demo_booking()
+    assert (booking.token_no, booking.session.current_token) == (5, 2)
+
+
+def test_default_seed_includes_a_week(db):
+    from bookings.models import Booking
+    from complaints.models import Complaint
+
+    out = StringIO()
+    call_command("seed_demo", stdout=out)
+
+    today = timezone.localdate()
+    for days_ago in range(1, 8):
+        assert Booking.objects.filter(session__date=today - dt.timedelta(days=days_ago)).exists()
+    assert "7 days of simulated history" in out.getvalue()
+    assert not User.objects.exclude(email__endswith="@smartcare.test").exists()
+    now = dt.datetime.now(dt.UTC)
+    assert abs(timezone.now() - now) < dt.timedelta(seconds=5)
+    for replied in Complaint.objects.exclude(replied_at=None).values_list("replied_at", flat=True):
+        assert abs(replied - now) < dt.timedelta(minutes=1)
+
+
+def test_flush_removes_sim_patients(db):
+    seed(history="1")
+    assert _sim_users().exists()
+
+    seed("--flush")
+
+    assert not _sim_users().exists()
+
+
+def test_negative_history_is_an_error(db):
+    with pytest.raises(CommandError, match="history"):
+        seed(history="-1")
