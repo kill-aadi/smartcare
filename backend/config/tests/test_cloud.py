@@ -70,3 +70,13 @@ def test_storage_settings_azure(monkeypatch):
     assert default["OPTIONS"]["azure_container"] == "media"
     assert default["OPTIONS"]["overwrite_files"] is False
     assert default["OPTIONS"]["token_credential"] is sentinel
+
+
+def test_storage_settings_azure_signs_urls_for_photos(monkeypatch):
+    # The container is private: hospital and doctor photos reach the app as URLs, so they must
+    # carry a short-lived signature (user-delegation SAS from the identity), or Azure says 403.
+    monkeypatch.setattr(cloud, "DefaultAzureCredential", object)
+
+    result = storage_settings({"MEDIA_STORAGE": "azure", "AZURE_STORAGE_ACCOUNT": "stsmartcare"})
+
+    assert result["default"]["OPTIONS"]["expiration_secs"] == 3600
