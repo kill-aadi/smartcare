@@ -56,6 +56,22 @@ jobs:
       - name: Build and smoke-test the production image
         run: bash scripts/smoke-image.sh smartcare-backend:ci
 
+  infra:
+    name: infra
+    runs-on: ubuntu-latest
+    # Offline checks only: compiles and lints the Bicep and tests the template. No Azure login.
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+      - name: Install Bicep
+        run: az bicep install
+      - name: Lint
+        run: az bicep lint --file infra/main.bicep
+      - name: Template invariants
+        run: uv run --no-project --with pytest==9.2.0 pytest infra/tests -q
+
   mobile:
     name: mobile
     runs-on: ubuntu-latest

@@ -14,3 +14,4 @@ Short, one-page records of decisions that shape SmartCare. New decisions copy [0
 | [0008](0008-simulated-payments.md) | Simulated payments in v1 | Accepted |
 | [0009](0009-classifier-over-bert-claim.md) | A small TF-IDF classifier instead of the report's BERT claim | Accepted |
 | [0010](0010-maps-deep-links-now-azure-maps-later.md) | Map deep links and straight-line estimates now, Azure Maps later | Accepted |
+| [0011](0011-passwordless-postgres-admins.md) | The web app's managed identity is a Postgres Entra admin (v2) | Accepted |
