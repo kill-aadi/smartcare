@@ -1,0 +1,90 @@
+# Deploy main to the Azure demo after CI passes: build and push the image, migrate, switch the web
+# app to it, smoke-test. Off until the repository variable AZURE_ENABLED is "true" (the job shows as
+# skipped, not failed). Signs in with OIDC: there is no Azure secret in GitHub.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    # workflow_run's branch filter matches the head branch name, which a fork PR can call "main":
+    # deploy only CI runs for pushes to this repository (or a manual run, which the demo environment
+    # restricts to main).
+    if: >-
+      vars.AZURE_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    environment: demo
+    env:
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: azure/login@v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Read the demo's resource names
+        id: names
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
+          for key in acrName acrLoginServer webAppName seedJobName webUrl; do
+            value="$(az deployment group show -g "$AZURE_RESOURCE_GROUP" -n main \
+              --query "properties.outputs.$key.value" -o tsv)"
+            echo "$key=$value" >> "$GITHUB_OUTPUT"
+          done
+          echo "version=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push the image
+        id: image
+        env:
+          ACR: ${{ steps.names.outputs.acrName }}
+          LOGIN_SERVER: ${{ steps.names.outputs.acrLoginServer }}
+          VERSION: ${{ steps.names.outputs.version }}
+        run: |
+          image="$LOGIN_SERVER/smartcare-web:$VERSION"
+          az acr login -n "$ACR"
+          docker build --target prod --build-arg APP_VERSION="$VERSION" -t "$image" backend
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Migrate (before the new code goes live)
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: bash infra/scripts/run-job.sh migrate "$IMAGE"
+
+      - name: Switch the seed job and the web app to the new image
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          SEED_JOB: ${{ steps.names.outputs.seedJobName }}
+          WEB_APP: ${{ steps.names.outputs.webAppName }}
+        run: |
+          az containerapp job update -g "$AZURE_RESOURCE_GROUP" -n "$SEED_JOB" --image "$IMAGE" -o none
+          az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" --image "$IMAGE" -o none
+
+      - name: Smoke test
+        env:
+          WEB_URL: ${{ steps.names.outputs.webUrl }}
+          VERSION: ${{ steps.names.outputs.version }}
+        run: bash scripts/smoke-url.sh "$WEB_URL" "$VERSION"

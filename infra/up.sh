@@ -36,9 +36,7 @@ BUDGET_EMAIL="${BUDGET_EMAIL:-$(az account show --query user.name -o tsv)}"
 GITHUB_PRINCIPAL_ID="${GITHUB_PRINCIPAL_ID:-$(az ad sp list --display-name smartcare-github \
   --query "[0].id" -o tsv 2>/dev/null || true)}"
 # A budget's start date can't change once it exists: reuse it, or start a new one this month.
-BUDGET_START_DATE="$(az consumption budget show --budget-name budget-smartcare-demo -g "$RG" \
-  --query timePeriod.start -o tsv 2>/dev/null | cut -c1-10 || true)"
-BUDGET_START_DATE="${BUDGET_START_DATE:-$(date -u +%Y-%m-01)}"
+BUDGET_START_DATE="$(AZURE_RESOURCE_GROUP="$RG" bash infra/scripts/budget-start.sh)"
 export OWNER_OBJECT_ID OWNER_PRINCIPAL_NAME BUDGET_EMAIL GITHUB_PRINCIPAL_ID BUDGET_START_DATE
 
 echo "==> Core resources (registry, Key Vault, Postgres, storage, budget)"
