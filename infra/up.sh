@@ -35,7 +35,9 @@ fi
 BUDGET_EMAIL="${BUDGET_EMAIL:-$(az account show --query user.name -o tsv)}"
 GITHUB_PRINCIPAL_ID="${GITHUB_PRINCIPAL_ID:-$(az ad sp list --display-name smartcare-github \
   --query "[0].id" -o tsv 2>/dev/null || true)}"
-export OWNER_OBJECT_ID OWNER_PRINCIPAL_NAME BUDGET_EMAIL GITHUB_PRINCIPAL_ID
+# A budget's start date can't change once it exists: reuse it, or start a new one this month.
+BUDGET_START_DATE="$(AZURE_RESOURCE_GROUP="$RG" bash infra/scripts/budget-start.sh)"
+export OWNER_OBJECT_ID OWNER_PRINCIPAL_NAME BUDGET_EMAIL GITHUB_PRINCIPAL_ID BUDGET_START_DATE
 
 echo "==> Core resources (registry, Key Vault, Postgres, storage, budget)"
 DEPLOY_APPS=false deploy
@@ -77,11 +79,21 @@ if [ -z "${WEB_IMAGE:-}" ]; then
 fi
 export WEB_IMAGE
 
+# Migrations run before the web app switches to new code. On the first run the job doesn't exist
+# yet (it's created with the web app), and there's no running code to break.
+if az containerapp job show -g "$RG" -n "$(output migrateJobName)" --output none 2>/dev/null; then
+  echo "==> Migrations"
+  bash infra/scripts/run-job.sh migrate "$WEB_IMAGE"
+  migrated=1
+fi
+
 echo "==> Container Apps ($WEB_IMAGE)"
 DEPLOY_APPS=true deploy
 
-echo "==> Migrations"
-bash infra/scripts/run-job.sh migrate "$WEB_IMAGE"
+if [ -z "${migrated:-}" ]; then
+  echo "==> Migrations"
+  bash infra/scripts/run-job.sh migrate "$WEB_IMAGE"
+fi
 
 echo
 echo "SmartCare is at $(output webUrl)"

@@ -70,7 +70,7 @@ jobs:
       - name: Lint
         run: az bicep lint --file infra/main.bicep
       - name: Template invariants
-        run: uv run --no-project --with pytest==9.2.0 pytest infra/tests -q
+        run: uv run --no-project --with pytest==9.2.0 --with pyyaml==6.0.3 pytest infra/tests -q
 
   mobile:
     name: mobile

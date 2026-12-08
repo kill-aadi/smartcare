@@ -62,7 +62,7 @@ def database_settings(env: Mapping[str, str]) -> dict[str, object] | None:
 def storage_settings(env: Mapping[str, str]) -> dict[str, object] | None:
     """Uploaded files in a private Blob container, read and written by the managed identity
     (`MEDIA_STORAGE=azure`). None keeps the local file system. Licence files stay private: Django
-    streams them to admins through `storage.open`, never through a public URL."""
+    streams them to admins through `storage.open`. Photos are sent as URLs signed for an hour."""
     if env.get("MEDIA_STORAGE", "").strip().lower() != "azure":
         return None
     return {
@@ -72,6 +72,8 @@ def storage_settings(env: Mapping[str, str]) -> dict[str, object] | None:
                 "account_name": _required(env, "AZURE_STORAGE_ACCOUNT", "MEDIA_STORAGE=azure"),
                 "azure_container": "media",
                 "overwrite_files": False,
+                # Photos go to the app as URLs: sign them (user-delegation SAS from the identity).
+                "expiration_secs": 3600,
                 "token_credential": DefaultAzureCredential(),
             },
         }

@@ -1,8 +1,8 @@
 // Cost guard: email at 80% of actual spend and when the forecast passes 100%.
 param amount int
 param contactEmail string
-@description('First day of the current month; budgets cannot start in the past month')
-param startDate string = utcNow('yyyy-MM-01')
+@description('First day of a month (yyyy-MM-dd). Fixed once the budget exists: its start date can\'t change')
+param startDate string
 
 resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
   name: 'budget-smartcare-demo'
