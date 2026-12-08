@@ -62,6 +62,22 @@ def test_fast_run_starting_today_never_touches_the_demo_doctor(demo):
     assert snapshot() == before
 
 
+def test_keep_warns_that_synthetic_bookings_hold_real_seats(demo):
+    output = simulate("--days", "1", "--start", "2099-01-05", "--keep")
+
+    assert "2099-01-05" in output
+    assert "hold seats" in output
+    assert "seed_demo --flush" in output
+
+
+def test_keep_help_mentions_the_seats(demo):
+    from django.core.management import load_command_class
+
+    parser = load_command_class("simulation", "simulate").create_parser("manage.py", "simulate")
+
+    assert "hold seats" in " ".join(parser.format_help().split())
+
+
 def test_compare_shows_both_columns(demo):
     output = simulate("--days", "1", "--set", "seats=30", "--compare")
 
@@ -162,3 +178,21 @@ def test_watch_outside_hours(demo):
 
     with patched_now(_at_today(23)), pytest.raises(CommandError, match="No session is open"):
         simulate("--watch", "--pace", "0")
+
+
+def test_watch_on_an_empty_database_says_to_seed_first(db):
+    with pytest.raises(CommandError, match="seed_demo"):
+        simulate("--watch", "--pace", "0")
+
+
+def test_rolled_back_run_leaves_planner_estimates_matching_the_data(demo):
+    """ANALYZE's row estimates aren't rolled back with the data; the command refreshes them."""
+    from django.db import connection
+
+    simulate("--days", "1")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT reltuples FROM pg_class WHERE relname = 'bookings_booking'")
+        estimate = cursor.fetchone()[0]
+    actual = Booking.objects.count()
+    assert abs(estimate - actual) <= max(5, actual * 0.02), (estimate, actual)

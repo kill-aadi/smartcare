@@ -138,6 +138,7 @@ DEMO_COMPLAINTS = [  # (sender email, message, admin reply or "")
 ]
 
 HISTORY_DAYS = 7  # simulated past days added by default (--history N; 0 = none)
+MAX_HISTORY_DAYS = 30
 HISTORY_DEMAND = 4.5  # simulated patients per session per day: kept low so seeding stays quick
 
 DEMO_QUEUE_SIZE = 6  # doctor@'s live session: tokens 1-6, now serving 2, patient@ holds 5
@@ -153,13 +154,13 @@ class Command(BaseCommand):
             "--history",
             type=int,
             default=HISTORY_DAYS,
-            help=f"Days of simulated past visits to add (default {HISTORY_DAYS}; 0 for none).",
+            help=f"Simulated past days to add (0-{MAX_HISTORY_DAYS}, default {HISTORY_DAYS}).",
         )
 
     @transaction.atomic
     def handle(self, *args, flush=False, history=HISTORY_DAYS, **options):
-        if history < 0:
-            raise CommandError("--history must be 0 or more days.")
+        if not 0 <= history <= MAX_HISTORY_DAYS:
+            raise CommandError(f"--history must be from 0 to {MAX_HISTORY_DAYS} days.")
         self.history = history
         if flush:
             # Demo accounts, plus any staff someone added to a demo hospital while trying it out

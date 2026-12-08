@@ -46,7 +46,10 @@ def test_tiny_scenario_uses_the_real_rules(world):
     assert bookings.exclude(status=BookingStatus.CANCELLED).count() <= 8
     prescribed = sum(1 for e in result.events if e.kind == "finished" and e.data["prescribed"])
     assert prescribed == Prescription.objects.filter(booking__session__doctor=doctor).count()
-    assert bookings.filter(status=BookingStatus.BOOKED).count() == kinds["left_unseen"]
+    unseen_no_shows = sum(1 for e in result.events if e.kind == "no_show" and e.data.get("unseen"))
+    assert bookings.filter(status=BookingStatus.BOOKED).count() == (
+        kinds["left_unseen"] + unseen_no_shows
+    )
     assert len(result.sessions) == 1
 
 
@@ -90,7 +93,29 @@ def test_slow_doctor_leaves_patients_unseen(world):
 
     result = _run(doctor, day, settings=SimSettings(demand=40, seats=40))
 
-    assert any(e.kind == "left_unseen" for e in result.events)
+    unseen = [e for e in result.events if e.kind == "left_unseen"]
+    arrived = {e.patient for e in result.events if e.kind == "arrived"}
+    assert unseen
+    # Only patients who actually came can be left unseen, and they waited until closing.
+    assert all(e.patient in arrived and e.data["waited"] > 0 for e in unseen)
+
+
+def test_patients_who_never_came_are_no_shows_not_left_unseen(world):
+    doctor, day = world
+    SessionFactory(
+        doctor=doctor, date=day, start_time=dt.time(9), end_time=dt.time(10), capacity=40
+    )
+
+    result = _run(doctor, day, settings=SimSettings(demand=40, seats=40, no_show_rate=1))
+
+    arrived = {e.patient for e in result.events if e.kind == "arrived"}
+    never_came = [e for e in result.events if e.kind == "no_show" and e.data.get("unseen")]
+    left_unseen = [e for e in result.events if e.kind == "left_unseen"]
+    assert never_came
+    assert not any(e.patient in arrived for e in never_came)
+    assert all(e.patient in arrived for e in left_unseen)
+    still_booked = Booking.objects.filter(session__doctor=doctor, status=BookingStatus.BOOKED)
+    assert still_booked.count() == len(never_came) + len(left_unseen)
 
 
 def test_open_current_token_is_finished_not_stalled(world):

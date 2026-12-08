@@ -101,10 +101,12 @@ def compute_metrics(result: RunResult) -> dict[str, float | int]:
     )
 
     etas = {(e.session_key, e.patient): e.data["eta"] for e in by_kind["arrived"]}
-    waits = [e.data["waited"] for e in by_kind["finished"]]
+    # Patients left unseen at closing waited too, so they count (and their ETA was off).
+    waited_events = by_kind["finished"] + by_kind["left_unseen"]
+    waits = [e.data["waited"] for e in waited_events]
     eta_errors = [
         e.data["waited"] - etas[(e.session_key, e.patient)]
-        for e in by_kind["finished"]
+        for e in waited_events
         if (e.session_key, e.patient) in etas
     ]
 

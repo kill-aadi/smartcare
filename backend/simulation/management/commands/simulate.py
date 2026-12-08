@@ -17,13 +17,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from doctors.models import Doctor
-from simulation.engine import IST, Event, run
+from simulation.engine import IST, Event, refresh_planner_stats, run
 from simulation.report import render
 from simulation.world import SimSettings
 
 MAX_DAYS = 14
 FIRST_FREE_DAY = 3  # the demo's own sessions cover today and the next two days
 DEFAULT_DAYS = 3
+NO_DOCTORS = "No doctors to simulate. Run `python manage.py seed_demo` first."
 DEMO_DOCTOR = "doctor@smartcare.test"  # its live queue is part of the hand-crafted demo
 
 
@@ -53,7 +54,12 @@ class Command(BaseCommand):
             "--compare", action="store_true", help="Run the baseline too and show both."
         )
         parser.add_argument("--out", type=Path, help="Also write the report as Markdown here.")
-        parser.add_argument("--keep", action="store_true", help="Keep the simulated data.")
+        parser.add_argument(
+            "--keep",
+            action="store_true",
+            help="Keep the simulated data. Synthetic patients then hold seats in those sessions "
+            "(dated in the future by default); `seed_demo --flush` removes them.",
+        )
         parser.add_argument(
             "--watch",
             action="store_true",
@@ -103,7 +109,7 @@ class Command(BaseCommand):
             .order_by("pk")
         )
         if not doctors:
-            raise CommandError("No doctors to simulate. Run `python manage.py seed_demo` first.")
+            raise CommandError(NO_DOCTORS)
 
         first = start or timezone.localdate() + dt.timedelta(days=FIRST_FREE_DAY)
         window = [first + dt.timedelta(days=n) for n in range(days)]
@@ -113,6 +119,8 @@ class Command(BaseCommand):
                 result = run(doctors=doctors, days=window, settings=settings, seed=seed)
                 if not keep:
                     transaction.set_rollback(True)
+            if not keep:
+                refresh_planner_stats()
             return result
 
         if compare:
@@ -124,7 +132,13 @@ class Command(BaseCommand):
             out.write_text(render(*report_args[0], **report_args[1], markdown=True))
             self.stdout.write(f"Markdown report written to {out}")
         if keep:
-            self.stdout.write(self.style.WARNING("Kept the simulated data (--keep)."))
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Kept the simulated data for {window[0]} to {window[-1]} (--keep): synthetic "
+                    "patients now hold seats in those sessions, with timestamps on those dates. "
+                    "Run `python manage.py seed_demo --flush` to remove them."
+                )
+            )
 
     def _watch(self, seed, minutes, pace, out):
         now = timezone.now()
@@ -136,6 +150,8 @@ class Command(BaseCommand):
             .distinct()
             .order_by("pk")
         )
+        if not doctors:
+            raise CommandError(NO_DOCTORS)
         live_ends = [
             s.ends_at()
             for d in doctors
