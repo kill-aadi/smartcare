@@ -16,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   pharmacy funnel, data gaps); `--set key=value` what-ifs with `--compare`, `--out` Markdown, `--keep`, and
   `--watch` to play today's queues live.
 - `seed_demo` adds a simulated past week by default (`--history N`, `0` for none).
+- v2 groundwork (no Azure account needed yet): a production image (`prod` target: gunicorn, whitenoise,
+  `/healthz`); passwordless Postgres, Blob media and HTTPS settings switched on by environment variables;
+  Bicep for the Azure demo (`infra/`) with `up.sh`/`down.sh` and template tests in CI; an OIDC deploy workflow
+  and Bicep what-if on infra PRs, both off until `AZURE_ENABLED`; the Azure account checklist and migration log
+  (`docs/migration/`); ADR 0011.
 
 ### Fixed
 - The dashboard header no longer scrolls sideways on a 375px phone screen.
