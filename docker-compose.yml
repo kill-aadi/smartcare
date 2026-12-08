@@ -19,6 +19,7 @@ services:
   web:
     build:
       context: ./backend
+      target: dev
       args:
         APP_UID: ${APP_UID:-10001}
         APP_GID: ${APP_GID:-10001}

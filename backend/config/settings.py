@@ -1,9 +1,12 @@
 """SmartCare settings. Environment-specific values come from env vars (see .env.example)."""
 
+import os
 from datetime import timedelta
 from pathlib import Path
 
 import environ
+
+from config import cloud
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -16,6 +19,7 @@ SECRET_KEY = env(
     default="dev-only-insecure-key-never-use-in-production" if DEBUG else environ.Env.NOTSET,
 )
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "10.0.2.2"])
+APP_VERSION = env("APP_VERSION", default="dev")  # the image's commit, reported by /healthz
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -42,6 +46,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.health.HealthCheckMiddleware",  # first: probes use the replica's IP as the host
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -102,6 +107,14 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+# The production image collects static files at build time and serves them with whitenoise
+# (compressed, hashed names). Tests and the dev server keep the plain storage (no collectstatic).
+if env("STATIC_STORAGE", default="") == "manifest":
+    STORAGES["staticfiles"] = {"BACKEND": "core.storage.StaticStorage"}
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
+        "whitenoise.middleware.WhiteNoiseMiddleware",
+    )
 
 MESSAGE_TAGS = {40: "danger"}  # messages.ERROR -> Bootstrap's "alert-danger"
 
@@ -144,3 +157,10 @@ AI_MODEL_PATH = Path(
     )
 )
 AI_WARM_ON_STARTUP = env.bool("AI_WARM_ON_STARTUP", default=True)
+
+# ---- Azure (v2): applied only when their environment variables are set --------------------------
+globals().update(cloud.security_settings(os.environ))
+if (_database := cloud.database_settings(os.environ)) is not None:
+    DATABASES["default"] = _database
+if (_storages := cloud.storage_settings(os.environ)) is not None:
+    STORAGES.update(_storages)
