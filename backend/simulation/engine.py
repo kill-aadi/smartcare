@@ -365,9 +365,7 @@ class _Run:
     def _doctor_step(self, session) -> None:
         now = self.clock.now()
         if now >= session.ends_at():
-            for booking in session.bookings.filter(status=BookingStatus.BOOKED):
-                visit = self.visits.get(booking.pk)
-                self.log("left_unseen", session, visit.label if visit else "demo")
+            self._close(session, now)
             return
         session.refresh_from_db(fields=["current_token"])
         in_progress = session.bookings.filter(
@@ -403,6 +401,16 @@ class _Run:
             waited,
             minutes,
         )
+
+    def _close(self, session, now) -> None:
+        """Closing time: patients who came but weren't called leave unseen (and their wait
+        counts); patients who never came are no-shows the doctor didn't get to."""
+        for booking in session.bookings.filter(status=BookingStatus.BOOKED):
+            visit = self.visits.get(booking.pk) or _Visit("demo", None, arrival=session.starts_at())
+            if visit.no_show or visit.arrival is None or visit.arrival > now:
+                self.log("no_show", session, visit.label, paid=self._paid(booking), unseen=True)
+            else:
+                self.log("left_unseen", session, visit.label, waited=_minutes(now - visit.arrival))
 
     def _no_show(self, session, booking, visit) -> None:
         mark_no_show(session.doctor, booking)

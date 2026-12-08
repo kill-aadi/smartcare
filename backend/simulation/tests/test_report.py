@@ -34,6 +34,19 @@ def test_eta_error_uses_wait_minus_eta():
     assert m["eta_error_mean"] == 25
 
 
+def test_patients_left_unseen_count_in_the_waits():
+    m = compute_metrics(
+        result(
+            ev("arrived", eta=10),
+            ev("left_unseen", waited=200),
+        )
+    )
+
+    assert m["wait_mean"] == 200
+    assert m["eta_error_mean"] == 190
+    assert m["left_unseen"] == 1
+
+
 def test_overrun_and_fill_rate():
     m = compute_metrics(
         result(
