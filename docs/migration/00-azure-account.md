@@ -94,6 +94,9 @@ az account show --query user.name -o tsv | gh secret set BUDGET_EMAIL
 prints `main`.
 
 ## 8. First deploy
+> **Doing it by hand first?** Follow [the Portal walkthrough](01-portal-walkthrough.md) instead; it needs only
+> steps 1–5 above. Come back here for the scripted deploy.
+
 ```bash
 bash infra/up.sh                       # 10–15 minutes the first time (Postgres is the slow part)
 bash infra/scripts/run-job.sh seed     # demo accounts and data
