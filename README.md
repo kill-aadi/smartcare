@@ -5,8 +5,9 @@ Science final-year project, rebuilt properly; chapter 2 will migrate it to Azure
 
 [![CI](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml/badge.svg)](https://github.com/kill-aadi/smartcare/actions/workflows/ci.yml)
 
-> **`v1.0-fyp`:** the final-year project rebuilt and complete. Chapter 2 (`v2.0-azure`) is next. This README
-> only describes what the code does today.
+> **`v1.0-fyp`:** the final-year project rebuilt and complete. Chapter 2 (`v2.0-azure`) is in progress: the
+> production image, Bicep and deploy pipeline are built and checked offline, waiting for the first deploy
+> ([migration log](docs/migration/README.md)). This README only describes what the code does today.
 
 <img src="docs/screenshots/web-landing.png" width="820" alt="SmartCare landing page: hero, the five roles, how a visit works, and project facts">
 
