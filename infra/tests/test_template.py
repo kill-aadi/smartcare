@@ -87,3 +87,31 @@ def test_param_file_holds_no_personal_data():
     assert params.pop("location") == "'uksouth'"
     # Everything else is read at deploy time, so no name, email or ID is committed.
     assert all(value.startswith("readEnvironmentVariable(") for value in params.values()), params
+
+
+def test_postgres_children_are_created_one_at_a_time(template):
+    # Flexible Server rejects concurrent changes ("another operation is in progress"): the database,
+    # both admins and the firewall rule must form one dependsOn chain.
+    children = {
+        r["type"].rsplit("/", 1)[1]: r
+        for r in resources(template, "Microsoft.DBforPostgreSQL/flexibleServers/databases")
+        + resources(template, "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules")
+    }
+    admins = resources(template, "Microsoft.DBforPostgreSQL/flexibleServers/administrators")
+    waits = [len(r.get("dependsOn", [])) for r in [*admins, *children.values()]]
+
+    # Each child waits for the server plus the previous child, except the first, which waits only
+    # for the server.
+    assert sorted(waits) == [1, 2, 2, 2]
+
+
+def test_budget_start_date_is_fixed_by_the_caller(template):
+    # A budget's start date can't change after creation, so it must not follow the deploy date.
+    budget = modules(template)["budget"]
+    start = budget["properties"]["template"]["parameters"]["startDate"]
+
+    assert "defaultValue" not in start
+    assert (
+        budget["properties"]["parameters"]["startDate"]["value"]
+        == "[parameters('budgetStartDate')]"
+    )

@@ -24,10 +24,6 @@ resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2025-08-01' = {
   }
 }
 
-resource db 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2025-08-01' = {
-  parent: pg
-  name: 'smartcare'
-}
 
 // Admins: the owner, and the web identity (migrations need DDL; see ADR 0011).
 resource ownerAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2025-08-01' = {
@@ -57,6 +53,13 @@ resource allowAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@202
   name: 'AllowAzureServices'
   properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
   dependsOn: [webAdmin]
+}
+
+// Last in the chain: the server accepts one child change at a time.
+resource db 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2025-08-01' = {
+  parent: pg
+  name: 'smartcare'
+  dependsOn: [allowAzure]
 }
 
 output host string = pg.properties.fullyQualifiedDomainName
