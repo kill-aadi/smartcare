@@ -160,3 +160,7 @@ AI_WARM_ON_STARTUP = env.bool("AI_WARM_ON_STARTUP", default=True)
 
 # ---- Azure (v2): applied only when their environment variables are set --------------------------
 globals().update(cloud.security_settings(os.environ))
+if (_database := cloud.database_settings(os.environ)) is not None:
+    DATABASES["default"] = _database
+if (_storages := cloud.storage_settings(os.environ)) is not None:
+    STORAGES.update(_storages)

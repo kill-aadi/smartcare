@@ -6,6 +6,9 @@ applies the result; with none of these variables set, local `docker compose` beh
 
 from collections.abc import Mapping
 
+from azure.identity import DefaultAzureCredential
+from django.core.exceptions import ImproperlyConfigured
+
 
 def _flag(env: Mapping[str, str], name: str) -> bool:
     return env.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
@@ -29,4 +32,47 @@ def security_settings(env: Mapping[str, str]) -> dict[str, object]:
         # The app lives on Azure's shared azurecontainerapps.io domain, which can't join the HSTS
         # preload list: W021.
         "SILENCED_SYSTEM_CHECKS": ["security.W008", "security.W021"],
+    }
+
+
+def _required(env: Mapping[str, str], name: str, why: str) -> str:
+    value = env.get(name, "").strip()
+    if not value:
+        raise ImproperlyConfigured(f"{name} must be set when {why}.")
+    return value
+
+
+def database_settings(env: Mapping[str, str]) -> dict[str, object] | None:
+    """Passwordless Postgres via the managed identity (`DB_AUTH=entra`); None keeps DATABASE_URL."""
+    if env.get("DB_AUTH", "").strip().lower() != "entra":
+        return None
+    why = "DB_AUTH=entra"
+    return {
+        "ENGINE": "core.db.entra",
+        "HOST": _required(env, "PGHOST", why),
+        "NAME": _required(env, "PGDATABASE", why),
+        "USER": _required(env, "PGUSER", why),
+        "PORT": "5432",
+        "OPTIONS": {"sslmode": "require"},
+        # A fresh connection per request picks up a fresh token; no stale long-lived connections.
+        "CONN_MAX_AGE": 0,
+    }
+
+
+def storage_settings(env: Mapping[str, str]) -> dict[str, object] | None:
+    """Uploaded files in a private Blob container, read and written by the managed identity
+    (`MEDIA_STORAGE=azure`). None keeps the local file system. Licence files stay private: Django
+    streams them to admins through `storage.open`, never through a public URL."""
+    if env.get("MEDIA_STORAGE", "").strip().lower() != "azure":
+        return None
+    return {
+        "default": {
+            "BACKEND": "storages.backends.azure_storage.AzureStorage",
+            "OPTIONS": {
+                "account_name": _required(env, "AZURE_STORAGE_ACCOUNT", "MEDIA_STORAGE=azure"),
+                "azure_container": "media",
+                "overwrite_files": False,
+                "token_credential": DefaultAzureCredential(),
+            },
+        }
     }
