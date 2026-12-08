@@ -81,7 +81,7 @@ def test_keyvault_creates_no_secret(template):
 
 def test_param_file_holds_no_personal_data():
     params = dict(
-        re.findall(r"^param (\w+) = (.+)$", (INFRA / "main.bicepparam").read_text(), re.M)
+        re.findall(r"^param (\w+) = (.+)$", (INFRA / "main.bicepparam").read_text(), re.MULTILINE)
     )
 
     assert params.pop("location") == "'uksouth'"
