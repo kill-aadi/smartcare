@@ -9,6 +9,8 @@ param ownerObjectId string
 param ownerPrincipalName string
 @description('Where budget alerts go')
 param budgetEmail string
+@description('Budget start (yyyy-MM-01): the existing budget\'s date, or this month for a new one (infra/up.sh)')
+param budgetStartDate string
 @description('Service principal GitHub Actions signs in as (OIDC); empty skips its roles')
 param githubPrincipalId string = ''
 @description('false: create everything except the Container Apps (first run, before an image exists)')
@@ -79,7 +81,7 @@ module storage 'modules/storage.bicep' = {
 
 module budget 'modules/budget.bicep' = {
   name: 'budget'
-  params: { amount: 10, contactEmail: budgetEmail }
+  params: { amount: 10, contactEmail: budgetEmail, startDate: budgetStartDate }
 }
 
 module ciAccess 'modules/ci-access.bicep' = if (!empty(githubPrincipalId)) {
