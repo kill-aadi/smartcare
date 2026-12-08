@@ -26,10 +26,11 @@ jobs:
       pull-requests: write
     env:
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-      OWNER_OBJECT_ID: ${{ vars.AZURE_OWNER_OBJECT_ID }}
+      OWNER_OBJECT_ID: ${{ secrets.AZURE_OWNER_OBJECT_ID }}
       OWNER_PRINCIPAL_NAME: ${{ secrets.AZURE_OWNER_UPN }}
       BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}
       GITHUB_PRINCIPAL_ID: ${{ vars.AZURE_GITHUB_PRINCIPAL_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -37,7 +38,7 @@ jobs:
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: What would change
         run: |
@@ -45,7 +46,8 @@ jobs:
           WEB_IMAGE="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n ca-smartcare-web \
             --query "properties.template.containers[0].image" -o tsv 2>/dev/null || true)"
           if [ -n "$WEB_IMAGE" ]; then DEPLOY_APPS=true; else DEPLOY_APPS=false; fi
-          export WEB_IMAGE DEPLOY_APPS
+          BUDGET_START_DATE="$(bash infra/scripts/budget-start.sh)"
+          export WEB_IMAGE DEPLOY_APPS BUDGET_START_DATE
           {
             echo "### Bicep what-if"
             echo
@@ -54,7 +56,7 @@ jobs:
               --parameters infra/main.bicepparam --result-format ResourceIdOnly --no-pretty-print \
               2>&1 | head -c 60000
             echo '```'
-          } > what-if.md
+          } | bash infra/scripts/redact-ids.sh > what-if.md
 
       - name: Post it on the PR
         env:
@@ -69,7 +71,7 @@ jobs:
     environment: demo
     env:
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-      OWNER_OBJECT_ID: ${{ vars.AZURE_OWNER_OBJECT_ID }}
+      OWNER_OBJECT_ID: ${{ secrets.AZURE_OWNER_OBJECT_ID }}
       OWNER_PRINCIPAL_NAME: ${{ secrets.AZURE_OWNER_UPN }}
       BUDGET_EMAIL: ${{ secrets.BUDGET_EMAIL }}
       GITHUB_PRINCIPAL_ID: ${{ vars.AZURE_GITHUB_PRINCIPAL_ID }}
@@ -80,7 +82,7 @@ jobs:
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy (keeps the running image; builds one only if none is deployed)
         run: |

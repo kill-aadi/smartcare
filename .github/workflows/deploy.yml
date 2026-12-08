@@ -21,9 +21,15 @@ concurrency:
 jobs:
   deploy:
     name: deploy
+    # workflow_run's branch filter matches the head branch name, which a fork PR can call "main":
+    # deploy only CI runs for pushes to this repository (or a manual run, which the demo environment
+    # restricts to main).
     if: >-
       vars.AZURE_ENABLED == 'true' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     environment: demo
     env:
@@ -37,7 +43,7 @@ jobs:
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Read the demo's resource names
         id: names
