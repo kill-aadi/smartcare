@@ -102,6 +102,14 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+# The production image collects static files at build time and serves them with whitenoise
+# (compressed, hashed names). Tests and the dev server keep the plain storage (no collectstatic).
+if env("STATIC_STORAGE", default="") == "manifest":
+    STORAGES["staticfiles"] = {"BACKEND": "core.storage.StaticStorage"}
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
+        "whitenoise.middleware.WhiteNoiseMiddleware",
+    )
 
 MESSAGE_TAGS = {40: "danger"}  # messages.ERROR -> Bootstrap's "alert-danger"
 
