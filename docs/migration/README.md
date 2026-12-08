@@ -2,7 +2,8 @@
 
 A dated record of moving SmartCare to Azure, written as it happens: what was done, how it was checked, what broke
 and how it was fixed. Design: [§9 of the spec](../superpowers/specs/2026-11-24-smartcare-design.md). Before the
-first deploy, the owner works through [the account checklist](00-azure-account.md).
+first deploy, the owner works through [the account checklist](00-azure-account.md), then builds the demo by hand
+with [the Portal walkthrough](01-portal-walkthrough.md) before rebuilding it with Bicep.
 
 ## 2026-12-08: built and checked offline (M8–M10)
 No Azure account yet, so everything was built to run unchanged once one exists, and checked without one.
