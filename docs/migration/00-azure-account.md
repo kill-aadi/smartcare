@@ -71,22 +71,27 @@ echo "AZURE_CLIENT_ID=$APP_ID  AZURE_GITHUB_PRINCIPAL_ID=$SP_ID"
 **Done:** `az ad app federated-credential list --id "$APP_ID" -o table` shows two credentials.
 
 ## 7. Tell GitHub where to deploy
-Keep `AZURE_ENABLED` unset until step 8 succeeds.
+Keep `AZURE_ENABLED` unset until step 8 succeeds. The `demo` environment only accepts deploys from `main`.
+Values that identify you are **secrets**, which GitHub masks in its public logs; the rest are variables.
 
 ```bash
-gh api -X PUT repos/kill-aadi/smartcare/environments/demo --silent
+echo '{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}' |
+  gh api -X PUT repos/kill-aadi/smartcare/environments/demo --input - --silent
+gh api -X POST repos/kill-aadi/smartcare/environments/demo/deployment-branch-policies -f name=main --silent
 gh variable set AZURE_CLIENT_ID --body "$APP_ID"
 gh variable set AZURE_GITHUB_PRINCIPAL_ID --body "$SP_ID"
 gh variable set AZURE_TENANT_ID --body "$(az account show --query tenantId -o tsv)"
-gh variable set AZURE_SUBSCRIPTION_ID --body "$(az account show --query id -o tsv)"
 gh variable set AZURE_RESOURCE_GROUP --body rg-smartcare-demo
-gh variable set AZURE_OWNER_OBJECT_ID --body "$(az ad signed-in-user show --query id -o tsv)"
+az account show --query id -o tsv | gh secret set AZURE_SUBSCRIPTION_ID
+az ad signed-in-user show --query id -o tsv | gh secret set AZURE_OWNER_OBJECT_ID
 az ad signed-in-user show --query userPrincipalName -o tsv | gh secret set AZURE_OWNER_UPN
 az account show --query user.name -o tsv | gh secret set BUDGET_EMAIL
 ```
 
-**Done:** `gh variable list` shows six `AZURE_*` variables, and `gh secret list` shows `AZURE_OWNER_UPN` and
-`BUDGET_EMAIL`.
+**Done:** `gh variable list` shows four `AZURE_*` variables; `gh secret list` shows `AZURE_SUBSCRIPTION_ID`,
+`AZURE_OWNER_OBJECT_ID`, `AZURE_OWNER_UPN` and `BUDGET_EMAIL`; and
+`gh api repos/kill-aadi/smartcare/environments/demo/deployment-branch-policies -q '.branch_policies[].name'`
+prints `main`.
 
 ## 8. First deploy
 ```bash
@@ -102,6 +107,18 @@ gh variable set AZURE_ENABLED --body true
 ```
 
 **Done:** the next merge to `main` shows a green **Deploy** run that ends with `PASS: … is serving <commit>`.
+
+### If the first deploy fails
+These couldn't be checked without an account. Note what happened in the [migration log](README.md).
+
+- **`LocationIsOfferRestricted` for PostgreSQL:** free subscriptions are sometimes refused in busy regions. Change
+  `param location` in `infra/main.bicepparam` (for example to `ukwest`) and run `up.sh` again.
+- **Postgres admin "principal not found":** a brand-new managed identity can take a minute to appear in Entra ID.
+  Run `up.sh` again.
+- **Postgres admin name rejected:** a personal account's sign-in name (`…#EXT#@…onmicrosoft.com`) may be too long
+  for a Postgres role. Run `OWNER_PRINCIPAL_NAME=smartcare-owner bash infra/up.sh`.
+- **The web app keeps restarting:** check whether its health probe gives up during a slow cold start
+  (Portal → the container app → Revisions → System logs).
 
 ## 9. Tear down when the evidence is captured
 ```bash
